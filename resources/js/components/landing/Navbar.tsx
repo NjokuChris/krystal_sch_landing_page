@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, GraduationCap, Menu, X } from 'lucide-react';
+import { ArrowRight, ChevronDown, GraduationCap, Menu, X } from 'lucide-react';
 import { navItems } from '@/data/solutions';
 
 interface NavbarProps {
@@ -206,22 +206,25 @@ export default function Navbar({ onDemoClick }: NavbarProps) {
                         </ul>
 
                         {/* Desktop CTAs */}
-                        <div className="hidden lg:flex items-center gap-3">
+                        <div className="hidden lg:flex items-center gap-2.5">
                             <a
                                 href="/login"
-                                className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-[#6B1F2B] rounded-lg transition-colors border border-gray-200 hover:border-[#6B1F2B]"
+                                className="px-3.5 py-2 text-sm font-semibold text-gray-700 hover:text-[#6B1F2B] rounded-lg transition-colors whitespace-nowrap"
                             >
                                 Login
                             </a>
                             <a
                                 href="/register"
-                                className="px-4 py-2 text-sm font-medium text-white bg-[#6B1F2B] hover:bg-[#5a1924] rounded-lg transition-colors border border-[#6B1F2B]"
+                                className="inline-flex items-center gap-1.5 px-5 py-2.5 text-sm font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-xl shadow-md shadow-blue-600/25 hover:shadow-lg hover:shadow-blue-600/35 hover:-translate-y-0.5 transition-all whitespace-nowrap"
+                                aria-label="Enroll your school on Krystal School Management System"
                             >
-                                Sign Up
+                                <GraduationCap className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                Enroll Your School
+                                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                             </a>
                             <button
                                 onClick={onDemoClick}
-                                className="btn-oxblood px-5 py-2.5 text-sm font-semibold rounded-xl"
+                                className="btn-oxblood px-4 py-2.5 text-sm font-semibold rounded-xl whitespace-nowrap cursor-pointer"
                             >
                                 Request a Demo
                             </button>
@@ -371,26 +374,28 @@ export default function Navbar({ onDemoClick }: NavbarProps) {
 
                     {/* Mobile CTAs */}
                     <div className="px-6 pt-4 pb-8 space-y-3 border-t border-gray-100 mt-4">
+                        <a
+                            href="/register"
+                            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 text-sm font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-xl shadow-md shadow-blue-600/25 transition-all"
+                        >
+                            <GraduationCap className="w-4 h-4" aria-hidden="true" />
+                            Enroll Your School
+                            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                        </a>
                         <div className="flex gap-3">
                             <a
                                 href="/login"
-                                className="flex-1 text-center px-5 py-3 text-sm font-medium text-gray-700 rounded-xl border border-gray-200 hover:border-[#6B1F2B] hover:text-[#6B1F2B] transition-colors"
+                                className="flex-1 text-center px-5 py-3 text-sm font-semibold text-gray-700 rounded-xl border border-gray-200 hover:border-[#6B1F2B] hover:text-[#6B1F2B] transition-colors"
                             >
                                 Login
                             </a>
-                            <a
-                                href="/register"
-                                className="flex-1 text-center px-5 py-3 text-sm font-medium text-white bg-[#6B1F2B] hover:bg-[#5a1924] rounded-xl transition-colors"
+                            <button
+                                onClick={onDemoClick}
+                                className="btn-oxblood flex-1 px-5 py-3 text-sm font-semibold rounded-xl cursor-pointer"
                             >
-                                Sign Up
-                            </a>
+                                Request a Demo
+                            </button>
                         </div>
-                        <button
-                            onClick={onDemoClick}
-                            className="btn-oxblood w-full px-5 py-3.5 text-sm font-semibold rounded-xl"
-                        >
-                            Request a Demo
-                        </button>
                     </div>
                 </div>
             </div>

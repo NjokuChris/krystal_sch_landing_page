@@ -241,7 +241,7 @@ export default function Hero({ onDemoClick }: HeroProps) {
                         <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
                             <a
                                 href="/register"
-                                className="btn-oxblood w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-4 text-base font-semibold rounded-xl"
+                                className="w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-4 text-base font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-xl shadow-lg shadow-blue-600/30 hover:shadow-xl hover:shadow-blue-600/40 hover:-translate-y-0.5 transition-all"
                                 aria-label="Enroll your school on Krystal School Management System"
                             >
                                 Enroll Your School
@@ -249,7 +249,7 @@ export default function Hero({ onDemoClick }: HeroProps) {
                             </a>
                             <button
                                 onClick={onDemoClick}
-                                className="w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-4 text-base font-semibold rounded-xl border-2 border-gray-200 text-gray-700 hover:border-[#6B1F2B] hover:text-[#6B1F2B] transition-colors cursor-pointer"
+                                className="btn-oxblood w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-4 text-base font-semibold rounded-xl cursor-pointer"
                                 aria-label="Request a demo of Krystal School Management System"
                             >
                                 Request a Demo
