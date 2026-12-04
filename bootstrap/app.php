@@ -22,11 +22,15 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
         ]);
 
+        $middleware->validateCsrfTokens(except: [
+            'webhooks/*',
+        ]);
+
         $middleware->redirectTo(
             guests: '/login',
-            users: fn (\Illuminate\Http\Request $request) => ($request->user()?->organisation || $request->user()?->is_admin)
-                ? route('dashboard')
-                : route('organisation.create'),
+            users: fn (\Illuminate\Http\Request $request) => $request->user()?->is_admin
+                ? route('admin.dashboard')
+                : ($request->user()?->organisation ? route('dashboard') : route('organisation.create')),
         );
     })
     ->withExceptions(function (Exceptions $exceptions) {

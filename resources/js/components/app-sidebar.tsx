@@ -19,8 +19,9 @@ interface EducareNavItem {
 }
 
 export function AppSidebar() {
-    const { auth } = usePage<SharedData>().props;
+    const { auth, billing } = usePage<SharedData>().props;
     const page = usePage();
+    const outstandingBalance = billing?.outstanding_balance ?? 0;
 
     const navItems: EducareNavItem[] = [
         {
@@ -122,10 +123,10 @@ export function AppSidebar() {
             <SidebarFooter className="bg-[#0B1A30] p-3 border-t border-[#142A50] space-y-3">
                 <div className="rounded-lg bg-[#071228] border border-[#142A50] p-3 text-center shadow-inner">
                     <div className="text-[11px] font-medium text-blue-200/75 uppercase tracking-wide">
-                        Current Balance
+                        Outstanding Balance
                     </div>
                     <div className="text-lg font-extrabold text-cyan-400 mt-0.5">
-                        ₦0
+                        ₦{outstandingBalance.toLocaleString()}
                     </div>
                 </div>
 

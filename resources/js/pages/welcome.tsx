@@ -60,7 +60,7 @@ export default function Welcome() {
 
     return (
         <>
-            <Head title="Krystal School Management System | Smart School Management Software">
+            <Head title="Krystal School App | Smart School Management System">
                 <meta key="description" name="description" content="Manage students, academics, attendance, fees, staff, communication, and school operations with Krystal School Management System." />
                 <meta key="keywords" name="keywords" content="school management system, school software, Nigeria school management, student management, fee management, attendance, academics" />
                 <meta key="og:type" property="og:type" content="website" />

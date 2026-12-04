@@ -9,7 +9,7 @@ test('login screen can be rendered', function () {
 });
 
 test('users without organisation are redirected to organisation create after login', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['is_admin' => false]);
 
     $response = $this->post('/login', [
         'email' => $user->email,
@@ -18,6 +18,18 @@ test('users without organisation are redirected to organisation create after log
 
     $this->assertAuthenticated();
     $response->assertRedirect(route('organisation.create'));
+});
+
+test('admin users are redirected to admin dashboard after login', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+
+    $response = $this->post('/login', [
+        'email' => $admin->email,
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticated();
+    $response->assertRedirect(route('admin.dashboard', absolute: false));
 });
 
 test('users with organisation are redirected to dashboard after login', function () {

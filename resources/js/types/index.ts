@@ -25,9 +25,13 @@ export interface SharedData {
     name: string;
     quote: { message: string; author: string };
     auth: Auth;
+    billing?: {
+        outstanding_balance: number;
+    };
     flash?: {
         status?: string | null;
         payment_success?: boolean | null;
+        payment_error?: string | null;
     };
     [key: string]: unknown;
 }

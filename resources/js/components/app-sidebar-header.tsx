@@ -8,8 +8,9 @@ import { Link, usePage } from '@inertiajs/react';
 import { Home, ShieldCheck } from 'lucide-react';
 
 export function AppSidebarHeader({ breadcrumbs = [] }: { breadcrumbs?: BreadcrumbItemType[] }) {
-    const { auth } = usePage<SharedData>().props;
+    const { auth, billing } = usePage<SharedData>().props;
     const getInitials = useInitials();
+    const outstandingBalance = billing?.outstanding_balance ?? 0;
 
     const currentPage = breadcrumbs.length > 0 ? breadcrumbs[breadcrumbs.length - 1].title : 'DASHBOARD';
 
@@ -52,9 +53,12 @@ export function AppSidebarHeader({ breadcrumbs = [] }: { breadcrumbs?: Breadcrum
                     Add an Organisation
                 </Link>
 
-                <div className="text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">
-                    Dept: <span className="font-bold text-gray-900 dark:text-white">₦0</span>
-                </div>
+                <Link
+                    href="/bills"
+                    className="text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap hover:text-[#0B1A30] dark:hover:text-cyan-400 transition-colors"
+                >
+                    Due: <span className="font-bold text-gray-900 dark:text-white">₦{outstandingBalance.toLocaleString()}</span>
+                </Link>
 
                 {auth.user && (
                     <DropdownMenu>

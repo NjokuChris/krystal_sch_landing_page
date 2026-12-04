@@ -62,22 +62,22 @@ export default function CTASection({ onDemoClick }: CTASectionProps) {
                     </p>
 
                     <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <button
-                            onClick={onDemoClick}
+                        <a
+                            href="/register"
                             className="w-full sm:w-auto flex items-center justify-center gap-2 bg-white text-[#6B1F2B] font-semibold px-8 py-4 rounded-xl hover:bg-gray-50 transition-colors text-base shadow-lg"
-                            aria-label="Request a demo of Krystal School Management System"
+                            aria-label="Enroll your school on Krystal School Management System"
                         >
                             <ArrowRight className="w-5 h-5" aria-hidden="true" />
-                            Request a Demo
-                        </button>
-                        <a
-                            href="mailto:hello@krystal.example.com" // [PLACEHOLDER EMAIL]
-                            className="w-full sm:w-auto flex items-center justify-center gap-2 bg-white/10 border border-white/30 text-white font-semibold px-8 py-4 rounded-xl hover:bg-white/20 transition-colors text-base"
-                            aria-label="Contact Krystal team"
+                            Enroll Your School
+                        </a>
+                        <button
+                            onClick={onDemoClick}
+                            className="w-full sm:w-auto flex items-center justify-center gap-2 bg-white/10 border border-white/30 text-white font-semibold px-8 py-4 rounded-xl hover:bg-white/20 transition-colors text-base cursor-pointer"
+                            aria-label="Request a demo of Krystal School Management System"
                         >
                             <MessageCircle className="w-5 h-5" aria-hidden="true" />
-                            Talk to Us
-                        </a>
+                            Request a Demo
+                        </button>
                     </div>
 
                     {/* Feature highlights */}

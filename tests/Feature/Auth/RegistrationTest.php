@@ -6,7 +6,7 @@ test('registration screen can be rendered', function () {
     $response->assertStatus(200);
 });
 
-test('new users can register', function () {
+test('new users are automatically logged in and redirected to organisation setup', function () {
     $response = $this->post('/register', [
         'name' => 'Test User',
         'email' => 'test@example.com',
@@ -14,7 +14,19 @@ test('new users can register', function () {
         'password_confirmation' => 'password',
     ]);
 
-    $this->assertGuest();
-    $response->assertRedirect(route('login'));
-    $response->assertSessionHas('status', 'Account created successfully! Please log in to continue.');
+    $this->assertAuthenticated();
+    $response->assertRedirect(route('organisation.create'));
+});
+
+test('selected plan from landing page carries over through registration to onboarding', function () {
+    $response = $this->post('/register', [
+        'name' => 'Principal Ada',
+        'email' => 'ada@school.edu.ng',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+        'plan' => 'premium',
+    ]);
+
+    $this->assertAuthenticated();
+    $response->assertRedirect(route('organisation.create', ['plan' => 'premium']));
 });

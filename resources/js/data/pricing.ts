@@ -24,7 +24,7 @@ export const pricingPlans: PricingPlan[] = [
         description:
             'A focused set of tools to help smaller schools take their first step into organised digital management.',
         price: '₦500',
-        cta: 'Talk to Us',
+        cta: 'Enroll with Standard',
         ctaVariant: 'outline',
         highlighted: false,
         features: [
@@ -49,7 +49,7 @@ export const pricingPlans: PricingPlan[] = [
         description:
             'A more complete set of tools for schools that need broader management capabilities as they grow.',
         price: '₦1,000',
-        cta: 'Request a Demo',
+        cta: 'Enroll with Premium',
         ctaVariant: 'oxblood',
         highlighted: true,
         badge: 'Most Popular',
@@ -75,7 +75,7 @@ export const pricingPlans: PricingPlan[] = [
         description:
             'Comprehensive features and dedicated support for larger schools and multi-branch institutions.',
         price: null,
-        cta: 'Contact Sales',
+        cta: 'Enroll with Enterprise',
         ctaVariant: 'blue',
         highlighted: false,
         features: [

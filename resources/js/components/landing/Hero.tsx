@@ -239,26 +239,20 @@ export default function Hero({ onDemoClick }: HeroProps) {
 
                         {/* CTA buttons */}
                         <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
+                            <a
+                                href="/register"
+                                className="btn-oxblood w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-4 text-base font-semibold rounded-xl"
+                                aria-label="Enroll your school on Krystal School Management System"
+                            >
+                                Enroll Your School
+                                <ArrowRight className="w-5 h-5" aria-hidden="true" />
+                            </a>
                             <button
                                 onClick={onDemoClick}
-                                className="btn-oxblood w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-4 text-base font-semibold rounded-xl"
+                                className="w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-4 text-base font-semibold rounded-xl border-2 border-gray-200 text-gray-700 hover:border-[#6B1F2B] hover:text-[#6B1F2B] transition-colors cursor-pointer"
                                 aria-label="Request a demo of Krystal School Management System"
                             >
                                 Request a Demo
-                                <ArrowRight className="w-5 h-5" aria-hidden="true" />
-                            </button>
-                            <button
-                                onClick={() => {
-                                    const el = document.getElementById('features');
-                                    if (el) {
-                                        const top = el.getBoundingClientRect().top + window.scrollY - 80;
-                                        window.scrollTo({ top, behavior: 'smooth' });
-                                    }
-                                }}
-                                className="w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-4 text-base font-semibold rounded-xl border-2 border-gray-200 text-gray-700 hover:border-[#6B1F2B] hover:text-[#6B1F2B] transition-colors"
-                                aria-label="Explore Krystal features"
-                            >
-                                Explore Features
                                 <ArrowRight className="w-5 h-5" aria-hidden="true" />
                             </button>
                         </div>

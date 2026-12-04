@@ -40,6 +40,11 @@ class AuthenticatedSessionController extends Controller
             userId: $request->user()->id,
         );
 
+        // If administrator, send them directly to the admin dashboard
+        if ($request->user()->is_admin) {
+            return redirect()->intended(route('admin.dashboard', absolute: false));
+        }
+
         // If user has no organisation yet, send them to the setup wizard
         if (! $request->user()->organisation) {
             return redirect()->route('organisation.create');

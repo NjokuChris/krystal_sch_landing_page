@@ -35,4 +35,23 @@ return [
         ],
     ],
 
+    'paystack' => [
+        'public_key' => env('PAYSTACK_PUBLIC_KEY'),
+        'secret_key' => env('PAYSTACK_SECRET_KEY'),
+        'base_url'   => env('PAYSTACK_PAYMENT_URL', 'https://api.paystack.co'),
+    ],
+
+    'flutterwave' => [
+        'public_key'  => env('FLW_PUBLIC_KEY'),
+        'secret_key'  => env('FLW_SECRET_KEY'),
+        'secret_hash' => env('FLW_SECRET_HASH'),
+        'base_url'    => env('FLW_PAYMENT_URL', 'https://api.flutterwave.com/v3'),
+    ],
+
+    'bank_transfer' => [
+        'bank_name'      => env('KRYSTAL_BANK_NAME', 'Zenith Bank Plc'),
+        'account_name'   => env('KRYSTAL_ACCOUNT_NAME', 'Krystal Education Technologies Ltd'),
+        'account_number' => env('KRYSTAL_ACCOUNT_NUMBER', '1012345678'),
+    ],
+
 ];

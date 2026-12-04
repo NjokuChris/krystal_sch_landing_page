@@ -19,9 +19,14 @@ class RegisteredUserController extends Controller
     /**
      * Show the registration page.
      */
-    public function create(): Response
+    public function create(Request $request): Response
     {
-        return Inertia::render('auth/register');
+        $plan = (string) $request->query('plan', '');
+        $selectedPlan = in_array($plan, ['standard', 'premium', 'enterprise'], true) ? $plan : null;
+
+        return Inertia::render('auth/register', [
+            'selectedPlan' => $selectedPlan,
+        ]);
     }
 
     /**
@@ -35,6 +40,7 @@ class RegisteredUserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'plan' => ['nullable', 'string', 'in:standard,premium,enterprise'],
         ]);
 
         $user = User::create([
@@ -45,6 +51,9 @@ class RegisteredUserController extends Controller
 
         event(new Registered($user));
 
+        Auth::login($user);
+        $request->session()->regenerate();
+
         ActivityLog::record(
             event: 'register',
             description: "{$user->name} created a new account.",
@@ -53,6 +62,11 @@ class RegisteredUserController extends Controller
             subjectId: $user->id,
         );
 
-        return to_route('login')->with('status', 'Account created successfully! Please log in to continue.');
+        $selectedPlan = $request->input('plan');
+
+        return redirect()->route(
+            'organisation.create',
+            $selectedPlan ? ['plan' => $selectedPlan] : []
+        )->with('status', 'Account created! Complete your school setup below.');
     }
 }

@@ -65,6 +65,7 @@ class ActivityLog extends Model
         if (str_contains($event, 'logout'))   return 'log-out';
         if (str_contains($event, 'register')) return 'user-plus';
         if (str_contains($event, 'demo'))     return 'presentation';
+        if (str_contains($event, 'payment'))  return 'credit-card';
         if (str_contains($event, 'password')) return 'key';
         if (str_contains($event, 'profile'))  return 'user-pen';
         if (str_contains($event, 'delete'))   return 'trash-2';
@@ -80,6 +81,8 @@ class ActivityLog extends Model
         if (str_contains($event, 'logout'))   return 'gray';
         if (str_contains($event, 'register')) return 'green';
         if (str_contains($event, 'demo'))     return 'oxblood';
+        if (str_contains($event, 'payment_failed')) return 'red';
+        if (str_contains($event, 'payment'))  return 'green';
         if (str_contains($event, 'password')) return 'yellow';
         if (str_contains($event, 'profile'))  return 'purple';
         if (str_contains($event, 'delete'))   return 'red';

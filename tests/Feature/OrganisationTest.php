@@ -1,7 +1,9 @@
 <?php
 
 use App\Models\Organisation;
+use App\Models\Payment;
 use App\Models\User;
+use Illuminate\Support\Facades\Http;
 
 test('guests are redirected to login when visiting organisation create', function () {
     $this->get(route('organisation.create'))->assertRedirect('/login');
@@ -30,7 +32,7 @@ test('users with organisation are redirected to dashboard from organisation crea
         ->assertRedirect(route('dashboard'));
 });
 
-test('users can create an organisation and are redirected to dashboard', function () {
+test('users can create an organisation with pay later and are redirected to dashboard', function () {
     $user = User::factory()->create();
 
     $response = $this->actingAs($user)->post(route('organisation.store'), [
@@ -39,7 +41,7 @@ test('users can create an organisation and are redirected to dashboard', functio
         'school_type'    => 'secondary',
         'plan'           => 'standard',
         'billing_cycle'  => 'termly',
-        'payment_method' => 'card',
+        'payment_method' => 'pay_later',
         'student_count'  => 250,
         'phone'          => '+2348012345678',
         'city'           => 'Lagos',
@@ -52,14 +54,63 @@ test('users can create an organisation and are redirected to dashboard', functio
         'user_id'        => $user->id,
         'school_name'    => 'Krystal High School',
         'subdomain'      => 'krystal-high',
-        'payment_method' => 'card',
+        'payment_method' => 'pay_later',
         'plan'           => 'standard',
         'status'         => 'active',
+    ]);
+
+    $this->assertDatabaseHas('payments', [
+        'user_id'  => $user->id,
+        'provider' => Payment::PROVIDER_PAY_LATER,
+        'status'   => Payment::STATUS_UNPAID,
+        'amount'   => 125000.00, // 250 * 500
     ]);
 
     $this->assertDatabaseHas('activity_logs', [
         'event' => 'organisation_created',
         'user_id' => $user->id,
+    ]);
+});
+
+test('users selecting paystack during onboarding are redirected to paystack checkout', function () {
+    config()->set('services.paystack.secret_key', 'sk_test_dummy_key');
+
+    Http::fake([
+        'https://api.paystack.co/transaction/initialize' => Http::response([
+            'status'  => true,
+            'message' => 'Authorization URL created',
+            'data'    => [
+                'authorization_url' => 'https://checkout.paystack.com/test-session',
+                'access_code'       => 'acc_test_123',
+                'reference'         => 'KRY-PAY-TEST',
+            ],
+        ], 200),
+    ]);
+
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)->post(route('organisation.store'), [
+        'school_name'    => 'Krystal Academy',
+        'subdomain'      => 'krystal-academy',
+        'school_type'    => 'primary',
+        'plan'           => 'premium',
+        'billing_cycle'  => 'termly',
+        'payment_method' => 'paystack',
+        'student_count'  => 100,
+    ]);
+
+    $response->assertRedirect('https://checkout.paystack.com/test-session');
+
+    $this->assertDatabaseHas('organisations', [
+        'user_id' => $user->id,
+        'status'  => 'pending_payment',
+    ]);
+
+    $this->assertDatabaseHas('payments', [
+        'user_id'  => $user->id,
+        'provider' => Payment::PROVIDER_PAYSTACK,
+        'status'   => Payment::STATUS_PENDING,
+        'amount'   => 100000.00,
     ]);
 });
 
@@ -83,4 +134,3 @@ test('users cannot create duplicate organisations', function () {
     $response->assertRedirect(route('dashboard'));
     expect(Organisation::where('user_id', $user->id)->count())->toBe(1);
 });
-

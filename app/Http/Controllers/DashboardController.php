@@ -4,7 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\DemoRequest;
+use App\Models\Payment;
 use App\Models\User;
+use App\Services\Payments\FlutterwaveService;
+use App\Services\Payments\PaystackService;
+use App\Services\Payments\PricingCalculator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -114,14 +118,66 @@ class DashboardController extends Controller
         return Inertia::render('history', compact('logs'));
     }
 
-    public function bills(Request $request): Response|RedirectResponse
-    {
+    public function bills(
+        Request $request,
+        PaystackService $paystack,
+        FlutterwaveService $flutterwave,
+        PricingCalculator $pricing
+    ): Response|RedirectResponse {
         if (! $request->user()->organisation && ! $request->user()->is_admin) {
             return redirect()->route('organisation.create');
         }
 
         $organisation = $request->user()->organisation;
 
-        return Inertia::render('bills', compact('organisation'));
+        $paymentsQuery = $organisation
+            ? Payment::where('organisation_id', $organisation->id)
+            : Payment::with('organisation:id,school_name');
+
+        $payments = $paymentsQuery
+            ->latest()
+            ->limit(30)
+            ->get()
+            ->map(fn (Payment $p) => [
+                'id'                 => $p->id,
+                'reference'          => $p->reference,
+                'provider'           => $p->provider,
+                'provider_reference' => $p->provider_reference,
+                'plan'               => $p->plan,
+                'billing_cycle'      => $p->billing_cycle,
+                'student_count'      => $p->student_count,
+                'amount'             => $p->amount,
+                'currency'           => $p->currency,
+                'status'             => $p->status,
+                'channel'            => $p->channel,
+                'description'        => $p->description,
+                'due_at'             => $p->due_at?->toISOString(),
+                'paid_at'            => $p->paid_at?->toISOString(),
+                'created_at'         => $p->created_at->toISOString(),
+                'is_payable_online'  => $p->isPayableOnline(),
+                'school_name'        => $organisation?->school_name ?? $p->organisation?->school_name,
+            ]);
+
+        $outstandingBalance = $organisation ? $organisation->outstandingBalance() : 0.0;
+
+        $planCalculation = $organisation
+            ? $pricing->calculate($organisation->plan, $organisation->billing_cycle, $organisation->student_count)
+            : null;
+
+        $gateways = [
+            'paystack'    => $paystack->isConfigured(),
+            'flutterwave' => $flutterwave->isConfigured(),
+        ];
+
+        $bankTransfer = config('services.bank_transfer');
+
+        return Inertia::render('bills', compact(
+            'organisation',
+            'payments',
+            'outstandingBalance',
+            'planCalculation',
+            'gateways',
+            'bankTransfer',
+        ));
     }
 }

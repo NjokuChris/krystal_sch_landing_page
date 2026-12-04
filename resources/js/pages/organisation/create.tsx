@@ -28,6 +28,7 @@ interface FormData {
     plan: string;
     billing_cycle: string;
     payment_method: string;
+    transfer_reference: string;
     address: string;
     city: string;
     state: string;
@@ -35,6 +36,39 @@ interface FormData {
     website: string;
     student_count: string;
     [key: string]: string;
+}
+
+interface CreateOrganisationProps {
+    initialPlan?: string;
+    gateways?: {
+        paystack: boolean;
+        flutterwave: boolean;
+    };
+    bankTransfer?: {
+        bank_name: string;
+        account_name: string;
+        account_number: string;
+    };
+}
+
+function calculatePlanEstimate(planId: string, billingCycle: string, studentCountStr: string) {
+    const plan = pricingPlans.find(p => p.id === planId);
+    const rate = plan?.price ? parseInt(plan.price.replace(/[^\d]/g, ''), 10) : 0;
+    const parsedCount = parseInt(studentCountStr || '0', 10);
+    const count = parsedCount > 0 ? parsedCount : 100;
+
+    if (rate <= 0) {
+        return { plan, rate: 0, count, subtotal: 0, discount: 0, total: 0, isCustomQuote: true };
+    }
+
+    if (billingCycle === 'yearly') {
+        const subtotal = rate * count * 3;
+        const discount = Math.round(subtotal * 0.1);
+        return { plan, rate, count, subtotal, discount, total: subtotal - discount, isCustomQuote: false };
+    }
+
+    const subtotal = rate * count;
+    return { plan, rate, count, subtotal, discount: 0, total: subtotal, isCustomQuote: false };
 }
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -63,19 +97,27 @@ const BILLING_CYCLES = [
 
 const PAYMENT_METHODS = [
     {
-        id: 'card',
-        title: 'Debit / Credit Card',
+        id: 'paystack',
+        title: 'Paystack Live Checkout',
         badge: 'Instant Activation',
         badgeColor: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
-        desc: 'Instant automated activation via Paystack & Flutterwave. Accepts Mastercard, Visa, Verve & Apple Pay.',
+        desc: 'Pay securely via Paystack using Debit/Credit Cards (Visa, Mastercard, Verve), Bank Transfer, or USSD.',
+        icon: CreditCard,
+    },
+    {
+        id: 'flutterwave',
+        title: 'Flutterwave Live Checkout',
+        badge: 'Instant Activation',
+        badgeColor: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400',
+        desc: 'Pay securely via Flutterwave using Cards, Bank Transfer, or USSD with instant portal activation.',
         icon: CreditCard,
     },
     {
         id: 'bank_transfer',
         title: 'Direct Bank Transfer',
-        badge: 'Official Account',
+        badge: 'Manual Verification',
         badgeColor: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
-        desc: 'Transfer directly to Krystal Education Technologies Ltd bank account. Verification within 1 hour.',
+        desc: 'Transfer directly to Krystal Education Technologies Ltd bank account. Submit your reference for verification.',
         icon: Building2,
     },
     {
@@ -83,7 +125,7 @@ const PAYMENT_METHODS = [
         title: 'Pay Later / Term Invoice',
         badge: '14-Day Term Grace',
         badgeColor: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
-        desc: 'Set up your school portal now and settle the invoice within 14 days of term commencement.',
+        desc: 'Set up your school portal now and settle the invoice online via Paystack or Flutterwave within 14 days.',
         icon: Clock,
     },
 ];
@@ -481,15 +523,19 @@ function StepPaymentMethod({
     data,
     setData,
     errors,
+    gateways,
+    bankTransfer,
 }: {
     data: FormData;
     setData: (k: string, v: string) => void;
     errors: Record<string, string>;
+    gateways?: { paystack: boolean; flutterwave: boolean };
+    bankTransfer?: { bank_name: string; account_name: string; account_number: string };
 }) {
-    const plan = pricingPlans.find(p => p.id === data.plan);
-    const studentCount = parseInt(data.student_count || '0', 10);
-    const rate = plan?.price ? parseInt(plan.price.replace(/[^\d]/g, ''), 10) : 0;
-    const estimatedTotal = rate * (studentCount || 100);
+    const estimate = calculatePlanEstimate(data.plan, data.billing_cycle, data.student_count);
+    const bankName = bankTransfer?.bank_name || 'Zenith Bank Plc';
+    const accountName = bankTransfer?.account_name || 'Krystal Education Technologies Ltd';
+    const accountNumber = bankTransfer?.account_number || '1012345678';
 
     return (
         <div className="space-y-6">
@@ -503,6 +549,12 @@ function StepPaymentMethod({
                 {PAYMENT_METHODS.map(method => {
                     const isSelected = data.payment_method === method.id;
                     const Icon = method.icon;
+                    const isGateway = method.id === 'paystack' || method.id === 'flutterwave';
+                    const isLiveReady = method.id === 'paystack'
+                        ? gateways?.paystack
+                        : method.id === 'flutterwave'
+                            ? gateways?.flutterwave
+                            : true;
 
                     return (
                         <div
@@ -532,6 +584,15 @@ function StepPaymentMethod({
                                         <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${method.badgeColor}`}>
                                             {method.badge}
                                         </span>
+                                        {isGateway && (
+                                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                                isLiveReady
+                                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+                                                    : 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
+                                            }`}>
+                                                {isLiveReady ? 'Live Gateway Ready' : 'Requires API Keys'}
+                                            </span>
+                                        )}
                                     </div>
                                     <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
                                         {method.desc}
@@ -539,13 +600,28 @@ function StepPaymentMethod({
 
                                     {/* Bank Details sub-box when Bank Transfer is selected */}
                                     {isSelected && method.id === 'bank_transfer' && (
-                                        <div className="mt-3.5 p-3.5 bg-white dark:bg-gray-900 rounded-xl border border-blue-200 dark:border-gray-700 text-xs space-y-1.5">
-                                            <p className="font-semibold text-gray-700 dark:text-gray-300">Bank Transfer Details:</p>
+                                        <div
+                                            className="mt-3.5 p-3.5 bg-white dark:bg-gray-900 rounded-xl border border-blue-200 dark:border-gray-700 text-xs space-y-2.5"
+                                            onClick={e => e.stopPropagation()}
+                                        >
+                                            <p className="font-semibold text-gray-700 dark:text-gray-300">Official Bank Transfer Details:</p>
                                             <div className="grid grid-cols-2 gap-2 text-gray-600 dark:text-gray-300">
-                                                <div>Bank: <span className="font-bold text-gray-900 dark:text-white">Zenith Bank Plc</span></div>
-                                                <div>Account: <span className="font-bold text-gray-900 dark:text-white">1018920192</span></div>
-                                                <div className="col-span-2">Account Name: <span className="font-bold text-gray-900 dark:text-white">Krystal Education Technologies Ltd</span></div>
+                                                <div>Bank: <span className="font-bold text-gray-900 dark:text-white">{bankName}</span></div>
+                                                <div>Account: <span className="font-bold text-gray-900 dark:text-white font-mono">{accountNumber}</span></div>
+                                                <div className="col-span-2">Account Name: <span className="font-bold text-gray-900 dark:text-white">{accountName}</span></div>
                                                 <div className="col-span-2 text-gray-500">Narration: Use school name ({data.school_name || 'your-school'})</div>
+                                            </div>
+                                            <div className="pt-2 border-t border-gray-100 dark:border-gray-800">
+                                                <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                                                    Transfer Reference (optional — you can also submit this later on Pay Bills)
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    value={data.transfer_reference}
+                                                    onChange={e => setData('transfer_reference', e.target.value)}
+                                                    placeholder="e.g. NIP/20261204/009482"
+                                                    className={inputClasses}
+                                                />
                                             </div>
                                         </div>
                                     )}
@@ -563,9 +639,12 @@ function StepPaymentMethod({
                         <Check className="w-3.5 h-3.5 stroke-[3]" />
                     </div>
                     <div>
-                        <span className="font-bold">Payment Method Verified: </span>
+                        <span className="font-bold">Selected Method: </span>
                         <span>
-                            <strong>{PAYMENT_METHODS.find(m => m.id === data.payment_method)?.title}</strong> is active and ready for {data.school_name || 'your school'}.
+                            <strong>{PAYMENT_METHODS.find(m => m.id === data.payment_method)?.title}</strong>
+                            {(data.payment_method === 'paystack' || data.payment_method === 'flutterwave') && !estimate.isCustomQuote
+                                ? ` — you will be redirected to secure ${data.payment_method === 'paystack' ? 'Paystack' : 'Flutterwave'} checkout after reviewing your order.`
+                                : ` is ready for ${data.school_name || 'your school'}.`}
                         </span>
                     </div>
                 </div>
@@ -574,26 +653,32 @@ function StepPaymentMethod({
             {errors.payment_method && <p className="text-sm text-red-500 font-medium">{errors.payment_method}</p>}
 
             {/* Estimated Plan Total */}
-            {plan?.price && (
+            {!estimate.isCustomQuote && estimate.plan && (
                 <div className="bg-gray-50 dark:bg-gray-800/60 rounded-2xl p-5 border border-gray-200 dark:border-gray-700">
-                    <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Estimated Subscription</p>
+                    <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Subscription Breakdown</p>
                     <div className="space-y-1.5 text-sm text-gray-600 dark:text-gray-300">
                         <div className="flex justify-between">
                             <span>Selected Plan</span>
-                            <span className="font-medium text-gray-900 dark:text-white">{plan.name}</span>
+                            <span className="font-medium text-gray-900 dark:text-white">{estimate.plan.name} ({data.billing_cycle === 'yearly' ? 'Yearly' : 'Termly'})</span>
                         </div>
                         <div className="flex justify-between">
                             <span>Students</span>
-                            <span className="font-medium text-gray-900 dark:text-white">{studentCount || '100 (Sample)'}</span>
+                            <span className="font-medium text-gray-900 dark:text-white">{data.student_count ? estimate.count : '100 (Default)'}</span>
                         </div>
                         <div className="flex justify-between">
                             <span>Rate</span>
-                            <span className="font-medium text-gray-900 dark:text-white">{plan.price} / student / term</span>
+                            <span className="font-medium text-gray-900 dark:text-white">{estimate.plan.price} / student / term</span>
                         </div>
+                        {estimate.discount > 0 && (
+                            <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+                                <span>Yearly Discount (10%)</span>
+                                <span className="font-semibold">-₦{estimate.discount.toLocaleString()}</span>
+                            </div>
+                        )}
                         <div className="flex justify-between pt-2 border-t border-gray-200 dark:border-gray-700 font-bold text-gray-900 dark:text-white">
-                            <span>Total per term</span>
+                            <span>Total Due Now ({data.billing_cycle === 'yearly' ? 'Annual' : 'Per Term'})</span>
                             <span className="text-[#0B1A30] dark:text-cyan-400 text-base">
-                                ₦{estimatedTotal.toLocaleString()}
+                                ₦{estimate.total.toLocaleString()}
                             </span>
                         </div>
                     </div>
@@ -606,7 +691,8 @@ function StepPaymentMethod({
 // ── Step 5: Review Order (Fifth Page) ─────────────────────────────────────────
 
 function StepReview({ data }: { data: FormData }) {
-    const plan = pricingPlans.find(p => p.id === data.plan);
+    const estimate = calculatePlanEstimate(data.plan, data.billing_cycle, data.student_count);
+    const plan = estimate.plan;
     const schoolType = SCHOOL_TYPES.find(t => t.value === data.school_type);
     const billing = BILLING_CYCLES.find(b => b.value === data.billing_cycle);
     const payment = PAYMENT_METHODS.find(m => m.id === data.payment_method);
@@ -618,14 +704,10 @@ function StepReview({ data }: { data: FormData }) {
         ['Selected Plan',  plan?.name ?? data.plan],
         ['Billing Cycle',  billing?.label ?? data.billing_cycle],
         ['Payment Method', payment?.title ?? data.payment_method],
-        ['Student Count',  data.student_count || '—'],
+        ['Student Count',  data.student_count || '100 (Default)'],
         ['Phone',          data.phone || '—'],
         ['Address',        [data.address, data.city, data.state].filter(Boolean).join(', ') || '—'],
     ];
-
-    const studentCount = parseInt(data.student_count || '0', 10);
-    const rate = plan?.price ? parseInt(plan.price.replace(/[^\d]/g, ''), 10) : 0;
-    const estimatedTotal = rate * (studentCount || 100);
 
     return (
         <div className="space-y-6">
@@ -643,13 +725,18 @@ function StepReview({ data }: { data: FormData }) {
                 ))}
             </div>
 
-            {plan?.price && (
+            {!estimate.isCustomQuote && plan && (
                 <div className="bg-[#0B1A30]/5 dark:bg-[#0B1A30]/20 border border-[#0B1A30]/20 dark:border-cyan-500/30 rounded-2xl p-5">
-                    <p className="text-sm font-semibold text-[#0B1A30] dark:text-cyan-400 mb-1">Estimated subscription per term</p>
-                    <p className="text-2xl font-bold text-[#0B1A30] dark:text-cyan-400">
-                        ₦{estimatedTotal.toLocaleString()}
+                    <p className="text-sm font-semibold text-[#0B1A30] dark:text-cyan-400 mb-1">
+                        Total subscription ({data.billing_cycle === 'yearly' ? 'Yearly — 10% saved' : 'Per Term'})
                     </p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Based on {studentCount || 100} students × {plan.price}</p>
+                    <p className="text-2xl font-bold text-[#0B1A30] dark:text-cyan-400">
+                        ₦{estimate.total.toLocaleString()}
+                    </p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        Based on {estimate.count} students × {plan.price}
+                        {data.billing_cycle === 'yearly' ? ' × 3 terms (−10%)' : ' / term'}
+                    </p>
                 </div>
             )}
         </div>
@@ -734,25 +821,41 @@ function StepConfirmation({
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
-export default function CreateOrganisation() {
+export default function CreateOrganisation({ initialPlan, gateways, bankTransfer }: CreateOrganisationProps) {
     const { auth } = usePage<SharedData>().props;
     const [step, setStep] = useState(1);
     const [subdomainManuallyEdited, setSubdomainManuallyEdited] = useState(false);
 
     const { data, setData, post, processing, errors } = useForm<FormData>({
-        school_name:    '',
-        subdomain:      '',
-        school_type:    '',
-        plan:           'standard',
-        billing_cycle:  'termly',
-        payment_method: 'card',
-        address:        '',
-        city:           '',
-        state:          '',
-        phone:          '',
-        website:        '',
-        student_count:  '',
+        school_name:        '',
+        subdomain:          '',
+        school_type:        '',
+        plan:               initialPlan || 'standard',
+        billing_cycle:      'termly',
+        payment_method:     'paystack',
+        transfer_reference: '',
+        address:            '',
+        city:               '',
+        state:              '',
+        phone:              '',
+        website:            '',
+        student_count:      '',
     });
+
+    const estimate = calculatePlanEstimate(data.plan, data.billing_cycle, data.student_count);
+    const isOnlineGateway = data.payment_method === 'paystack' || data.payment_method === 'flutterwave';
+
+    const submitButtonLabel = (() => {
+        if (processing) {
+            return isOnlineGateway && !estimate.isCustomQuote ? 'Redirecting to Checkout…' : 'Saving…';
+        }
+        if (step < 5) return 'Proceed';
+        if (isOnlineGateway && !estimate.isCustomQuote) {
+            const gatewayName = data.payment_method === 'paystack' ? 'Paystack' : 'Flutterwave';
+            return `Pay ₦${estimate.total.toLocaleString()} with ${gatewayName}`;
+        }
+        return 'Confirm & Create';
+    })();
 
     const setField = (key: string, value: string) => setData(key as keyof FormData, value);
 
@@ -837,6 +940,8 @@ export default function CreateOrganisation() {
                                 data={data}
                                 setData={setField}
                                 errors={errors}
+                                gateways={gateways}
+                                bankTransfer={bankTransfer}
                             />
                         )}
                         {step === 5 && <StepReview data={data} />}
@@ -881,7 +986,7 @@ export default function CreateOrganisation() {
                                     disabled={!canNext() || processing}
                                     className="flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-[#0B1A30] hover:bg-[#142B54] rounded-xl transition-colors disabled:opacity-40 disabled:pointer-events-none cursor-pointer shadow-sm"
                                 >
-                                    {processing ? 'Saving…' : step === 5 ? 'Confirm & Create' : 'Proceed'}
+                                    {submitButtonLabel}
                                     {!processing && <ArrowRight className="w-4 h-4" />}
                                 </button>
                             </div>

@@ -1,5 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
+import { CheckCircle2, LoaderCircle } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
 import InputError from '@/components/input-error';
@@ -7,6 +7,7 @@ import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { pricingPlans } from '@/data/pricing';
 import AuthLayout from '@/layouts/auth-layout';
 
 interface RegisterForm {
@@ -14,14 +15,23 @@ interface RegisterForm {
     email: string;
     password: string;
     password_confirmation: string;
+    plan: string;
+    [key: string]: string;
 }
 
-export default function Register() {
+interface RegisterProps {
+    selectedPlan?: string | null;
+}
+
+export default function Register({ selectedPlan }: RegisterProps) {
+    const chosenPlan = pricingPlans.find(p => p.id === selectedPlan);
+
     const { data, setData, post, processing, errors, reset } = useForm<RegisterForm>({
         name: '',
         email: '',
         password: '',
         password_confirmation: '',
+        plan: selectedPlan ?? '',
     });
 
     const submit: FormEventHandler = (e) => {
@@ -32,8 +42,17 @@ export default function Register() {
     };
 
     return (
-        <AuthLayout title="Create an account" description="Enter your details below to create your account">
+        <AuthLayout title="Enroll your school" description="Create your administrator account to set up your school on Krystal">
             <Head title="Register" />
+            {chosenPlan && (
+                <div className="mb-2 flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                    <span>
+                        Selected Plan: <strong>{chosenPlan.name}</strong>
+                        {chosenPlan.price ? ` (${chosenPlan.price} / student / term)` : ' (Custom Quote)'}
+                    </span>
+                </div>
+            )}
             <form className="flex flex-col gap-6" onSubmit={submit}>
                 <div className="grid gap-6">
                     <div className="grid gap-2">

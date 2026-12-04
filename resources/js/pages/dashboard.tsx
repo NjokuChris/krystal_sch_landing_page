@@ -105,7 +105,9 @@ function formatEvent(event: string): string {
 }
 
 function formatPaymentMethod(method?: string | null): string {
-    if (!method) return 'Debit / Credit Card';
+    if (!method) return 'Online Payment';
+    if (method === 'paystack') return 'Paystack (Card / Transfer / USSD)';
+    if (method === 'flutterwave') return 'Flutterwave (Card / Transfer / USSD)';
     if (method === 'bank_transfer') return 'Direct Bank Transfer';
     if (method === 'pay_later') return 'Pay Later / Term Invoice';
     if (method === 'card') return 'Debit / Credit Card (Paystack/Flutterwave)';

@@ -38,16 +38,22 @@ class HandleInertiaRequests extends Middleware
     {
         [$message, $author] = str(Inspiring::quotes()->random())->explode('-');
 
+        $user = $request->user()?->loadMissing('organisation');
+
         return array_merge(parent::share($request), [
             ...parent::share($request),
             'name' => config('app.name'),
             'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => [
-                'user' => $request->user()?->loadMissing('organisation'),
+                'user' => $user,
+            ],
+            'billing' => [
+                'outstanding_balance' => $user?->organisation ? $user->organisation->outstandingBalance() : 0,
             ],
             'flash' => [
-                'status' => fn () => $request->session()->get('status'),
+                'status'          => fn () => $request->session()->get('status'),
                 'payment_success' => fn () => $request->session()->get('payment_success'),
+                'payment_error'   => fn () => $request->session()->get('payment_error'),
             ],
         ]);
     }

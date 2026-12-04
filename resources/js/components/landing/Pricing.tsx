@@ -123,8 +123,8 @@ export default function Pricing({ onDemoClick }: PricingProps) {
                             </ul>
 
                             {/* CTA */}
-                            <button
-                                onClick={onDemoClick}
+                            <a
+                                href={`/register?plan=${plan.id}`}
                                 className={`w-full py-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all ${
                                     plan.highlighted
                                         ? 'bg-white text-[#6B1F2B] hover:bg-gray-50'
@@ -136,7 +136,7 @@ export default function Pricing({ onDemoClick }: PricingProps) {
                             >
                                 {plan.cta}
                                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                            </button>
+                            </a>
                         </div>
                     ))}
                 </div>
