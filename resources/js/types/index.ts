@@ -49,6 +49,7 @@ export interface User {
         id: number;
         school_name: string;
         subdomain?: string | null;
+        custom_domain?: string | null;
         payment_method?: string | null;
         school_type: string;
         plan: string;

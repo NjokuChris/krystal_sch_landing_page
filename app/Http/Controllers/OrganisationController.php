@@ -58,9 +58,19 @@ class OrganisationController extends Controller
             return redirect()->route('dashboard');
         }
 
+        // Normalize optional custom domain (strip protocol, paths, whitespace)
+        if ($request->filled('custom_domain')) {
+            $cleanedDomain = strtolower(trim((string) $request->input('custom_domain')));
+            $cleanedDomain = preg_replace('#^https?://#i', '', $cleanedDomain);
+            $cleanedDomain = rtrim(explode('/', $cleanedDomain)[0], '/');
+            $request->merge(['custom_domain' => $cleanedDomain]);
+        }
+
         $validated = $request->validate([
             'school_name'        => ['required', 'string', 'max:255'],
+            'domain_type'        => ['nullable', 'string', 'in:subdomain,custom'],
             'subdomain'          => ['nullable', 'string', 'max:100', 'regex:/^[a-zA-Z0-9-]+$/'],
+            'custom_domain'      => ['nullable', 'required_if:domain_type,custom', 'string', 'max:255', 'regex:/^(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}$/'],
             'school_type'        => ['required', 'string', 'in:nursery,primary,secondary,nursery_primary,primary_secondary,nursery_primary_secondary,university,other'],
             'plan'               => ['required', 'string', 'in:standard,premium,enterprise'],
             'billing_cycle'      => ['required', 'string', 'in:termly,yearly'],
@@ -79,6 +89,10 @@ class OrganisationController extends Controller
             $validated['subdomain'] = Str::slug($validated['school_name']);
         }
         $validated['subdomain'] = strtolower($validated['subdomain']);
+
+        $customDomain = ($validated['domain_type'] ?? 'subdomain') === 'custom'
+            ? ($validated['custom_domain'] ?? null)
+            : null;
 
         $rawMethod = $validated['payment_method'] ?? 'pay_later';
         $gateway   = $validated['payment_gateway'] ?? null;
@@ -113,6 +127,7 @@ class OrganisationController extends Controller
             'user_id'        => $request->user()->id,
             'school_name'    => $validated['school_name'],
             'subdomain'      => $validated['subdomain'],
+            'custom_domain'  => $customDomain,
             'school_type'    => $validated['school_type'],
             'plan'           => $validated['plan'],
             'billing_cycle'  => $validated['billing_cycle'],

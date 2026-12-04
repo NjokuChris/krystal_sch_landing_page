@@ -208,12 +208,12 @@ export default function Dashboard({ stats, recentActivity, recentLogins, recentR
                                         <div className="flex items-center gap-1.5">
                                             <span className="text-emerald-700 dark:text-emerald-400">School Portal:</span>
                                             <a
-                                                href={`https://${org.subdomain || 'school'}.krystal.school`}
+                                                href={`https://${org.custom_domain || `${org.subdomain || 'school'}.krystalschool.com.ng`}`}
                                                 target="_blank"
                                                 rel="noreferrer"
                                                 className="font-bold underline decoration-emerald-500 underline-offset-2 hover:text-emerald-600"
                                             >
-                                                https://{org.subdomain || 'school'}.krystal.school
+                                                https://{org.custom_domain || `${org.subdomain || 'school'}.krystalschool.com.ng`}
                                             </a>
                                         </div>
                                         <div className="flex items-center gap-1.5">

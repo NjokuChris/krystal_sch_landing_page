@@ -134,3 +134,27 @@ test('users cannot create duplicate organisations', function () {
     $response->assertRedirect(route('dashboard'));
     expect(Organisation::where('user_id', $user->id)->count())->toBe(1);
 });
+
+test('users can enroll with a custom domain and combined nursery primary secondary school type', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)->post(route('organisation.store'), [
+        'school_name'    => 'Orbit Stars Montessori School',
+        'domain_type'    => 'custom',
+        'custom_domain'  => 'https://portal.orbitstars.edu.ng/',
+        'school_type'    => 'nursery_primary_secondary',
+        'plan'           => 'standard',
+        'billing_cycle'  => 'termly',
+        'payment_method' => 'pay_later',
+        'student_count'  => 150,
+    ]);
+
+    $response->assertRedirect(route('dashboard'));
+
+    $this->assertDatabaseHas('organisations', [
+        'user_id'       => $user->id,
+        'school_name'   => 'Orbit Stars Montessori School',
+        'custom_domain' => 'portal.orbitstars.edu.ng',
+        'school_type'   => 'nursery_primary_secondary',
+    ]);
+});

@@ -12,6 +12,7 @@ class Organisation extends Model
         'user_id',
         'school_name',
         'subdomain',
+        'custom_domain',
         'school_type',
         'plan',
         'billing_cycle',

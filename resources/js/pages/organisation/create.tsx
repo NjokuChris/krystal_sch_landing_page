@@ -23,7 +23,9 @@ import { pricingPlans } from '@/data/pricing';
 
 interface FormData {
     school_name: string;
+    domain_type: string;
     subdomain: string;
+    custom_domain: string;
     school_type: string;
     plan: string;
     billing_cycle: string;
@@ -335,10 +337,24 @@ function StepDomainName({
     setData: (k: string, v: string) => void;
     errors: Record<string, string>;
 }) {
+    const isCustom = data.domain_type === 'custom';
+
     const handleSubdomainChange = (val: string) => {
         const cleaned = val.toLowerCase().replace(/[^a-z0-9-]/g, '');
         setData('subdomain', cleaned);
     };
+
+    const handleCustomDomainChange = (val: string) => {
+        const cleaned = val
+            .toLowerCase()
+            .replace(/^https?:\/\//, '')
+            .replace(/[^a-z0-9.-]/g, '');
+        setData('custom_domain', cleaned);
+    };
+
+    const previewUrl = isCustom
+        ? `https://${data.custom_domain || 'portal.yourschool.edu.ng'}`
+        : `https://${data.subdomain || 'highschool'}.krystalschool.com.ng`;
 
     return (
         <div className="space-y-6">
@@ -349,12 +365,55 @@ function StepDomainName({
                 </p>
             </div>
 
-            {/* Prominent Domain Name Card (matches Educare layout) */}
-            <div className="bg-gradient-to-r from-blue-50/70 via-slate-50 to-white dark:from-gray-800/80 dark:to-gray-900 rounded-2xl border border-blue-200 dark:border-gray-700 p-6 sm:p-8 shadow-xs">
+            {/* Domain Mode Selector */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <button
+                    type="button"
+                    onClick={() => setData('domain_type', 'subdomain')}
+                    className={`p-4 rounded-2xl border-2 text-left transition-all cursor-pointer ${
+                        !isCustom
+                            ? 'border-[#0B1A30] dark:border-cyan-400 bg-[#0B1A30]/5 dark:bg-cyan-950/30 shadow-xs'
+                            : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:border-[#0B1A30]/40'
+                    }`}
+                >
+                    <div className="flex items-center justify-between mb-1">
+                        <span className="font-bold text-sm text-gray-900 dark:text-white">Free Krystal Subdomain</span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">
+                            Instant &amp; Free
+                        </span>
+                    </div>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                        Use <span className="font-semibold text-gray-700 dark:text-gray-200">yourschool.krystalschool.com.ng</span> with automatic SSL.
+                    </p>
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => setData('domain_type', 'custom')}
+                    className={`p-4 rounded-2xl border-2 text-left transition-all cursor-pointer ${
+                        isCustom
+                            ? 'border-[#0B1A30] dark:border-cyan-400 bg-[#0B1A30]/5 dark:bg-cyan-950/30 shadow-xs'
+                            : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:border-[#0B1A30]/40'
+                    }`}
+                >
+                    <div className="flex items-center justify-between mb-1">
+                        <span className="font-bold text-sm text-gray-900 dark:text-white">Use Custom Domain</span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300">
+                            Own Domain
+                        </span>
+                    </div>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                        Connect your own school domain like <span className="font-semibold text-gray-700 dark:text-gray-200">portal.yourschool.edu.ng</span>.
+                    </p>
+                </button>
+            </div>
+
+            {/* Prominent Domain Name Card */}
+            <div className="bg-blue-50/50 dark:bg-gray-800/80 rounded-2xl border border-blue-200 dark:border-gray-700 p-6 sm:p-8 shadow-xs">
                 <div className="flex items-center gap-2 mb-4">
                     <h3 className="text-base sm:text-lg font-bold text-[#0B1A30] dark:text-cyan-400 flex items-center gap-2">
                         <Globe className="w-5 h-5 text-[#0B1A30] dark:text-cyan-400" />
-                        Domain Name Url
+                        {isCustom ? 'Custom Domain Name' : 'Domain Name Url'}
                     </h3>
                     <div className="group relative">
                         <HelpCircle className="w-4 h-4 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 cursor-help" />
@@ -364,37 +423,65 @@ function StepDomainName({
                     </div>
                 </div>
 
-                <div className="space-y-3 max-w-xl">
-                    <label className={labelClasses}>
-                        Site Url eg highschool <span className="text-red-500">*</span>
-                    </label>
+                {!isCustom ? (
+                    <div className="space-y-3 max-w-2xl">
+                        <label className={labelClasses}>
+                            Site Url eg highschool <span className="text-red-500">*</span>
+                        </label>
 
-                    <div className="flex rounded-xl shadow-xs overflow-hidden border border-gray-300 dark:border-gray-600 focus-within:ring-2 focus-within:ring-[#0B1A30]/30 focus-within:border-[#0B1A30] dark:focus-within:border-cyan-400">
-                        <span className="inline-flex items-center px-4 bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-300 text-xs sm:text-sm font-medium border-r border-gray-300 dark:border-gray-600">
-                            https://
-                        </span>
-                        <input
-                            type="text"
-                            value={data.subdomain}
-                            onChange={e => handleSubdomainChange(e.target.value)}
-                            placeholder="e.g. highschool"
-                            className="w-full px-4 py-3 text-sm sm:text-base font-semibold bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-400 focus:outline-none"
-                            autoFocus
-                        />
-                        <span className="inline-flex items-center px-4 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs sm:text-sm font-bold border-l border-gray-300 dark:border-gray-600">
-                            .krystal.school
-                        </span>
+                        <div className="flex rounded-xl shadow-xs overflow-hidden border border-gray-300 dark:border-gray-600 focus-within:ring-2 focus-within:ring-[#0B1A30]/30 focus-within:border-[#0B1A30] dark:focus-within:border-cyan-400">
+                            <span className="inline-flex items-center px-3.5 bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-300 text-xs sm:text-sm font-medium border-r border-gray-300 dark:border-gray-600 shrink-0">
+                                https://
+                            </span>
+                            <input
+                                type="text"
+                                value={data.subdomain}
+                                onChange={e => handleSubdomainChange(e.target.value)}
+                                placeholder="e.g. highschool"
+                                className="w-full min-w-0 px-4 py-3 text-sm sm:text-base font-semibold bg-white dark:bg-gray-900 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-400 focus:outline-none"
+                                autoFocus
+                            />
+                            <span className="inline-flex items-center px-3.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs sm:text-sm font-bold border-l border-gray-300 dark:border-gray-600 shrink-0">
+                                .krystalschool.com.ng
+                            </span>
+                        </div>
+
+                        {errors.subdomain && <p className="text-xs text-red-500 font-medium">{errors.subdomain}</p>}
                     </div>
+                ) : (
+                    <div className="space-y-3 max-w-2xl">
+                        <label className={labelClasses}>
+                            Custom Domain <span className="text-red-500">*</span>
+                        </label>
 
-                    {errors.subdomain && <p className="text-xs text-red-500 font-medium">{errors.subdomain}</p>}
+                        <div className="flex rounded-xl shadow-xs overflow-hidden border border-gray-300 dark:border-gray-600 focus-within:ring-2 focus-within:ring-[#0B1A30]/30 focus-within:border-[#0B1A30] dark:focus-within:border-cyan-400">
+                            <span className="inline-flex items-center px-3.5 bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-300 text-xs sm:text-sm font-medium border-r border-gray-300 dark:border-gray-600 shrink-0">
+                                https://
+                            </span>
+                            <input
+                                type="text"
+                                value={data.custom_domain}
+                                onChange={e => handleCustomDomainChange(e.target.value)}
+                                placeholder="e.g. portal.orbitstars.edu.ng"
+                                className="w-full min-w-0 px-4 py-3 text-sm sm:text-base font-semibold bg-white dark:bg-gray-900 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-400 focus:outline-none"
+                                autoFocus
+                            />
+                        </div>
 
-                    {/* Live Preview Link */}
-                    <div className="pt-2 flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
-                        <span>Your school address will be:</span>
-                        <span className="font-bold text-[#0B1A30] dark:text-cyan-400 underline decoration-cyan-400 underline-offset-4">
-                            https://{data.subdomain || 'highschool'}.krystal.school
-                        </span>
+                        {errors.custom_domain && <p className="text-xs text-red-500 font-medium">{errors.custom_domain}</p>}
+
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                            Enter your own domain or subdomain without <code className="font-mono">https://</code> (e.g. <code className="font-mono">portal.yourschool.edu.ng</code>). After setup, point a <strong>CNAME</strong> record to <code className="font-mono">krystalschool.com.ng</code>.
+                        </p>
                     </div>
+                )}
+
+                {/* Live Preview Link */}
+                <div className="pt-4 flex flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+                    <span>Your school address will be:</span>
+                    <span className="font-bold text-[#0B1A30] dark:text-cyan-400 underline decoration-cyan-400 underline-offset-4 break-all">
+                        {previewUrl}
+                    </span>
                 </div>
             </div>
 
@@ -705,9 +792,13 @@ function StepReview({ data }: { data: FormData }) {
     const billing = BILLING_CYCLES.find(b => b.value === data.billing_cycle);
     const payment = PAYMENT_METHODS.find(m => m.id === data.payment_method);
 
+    const domainUrl = data.domain_type === 'custom' && data.custom_domain
+        ? `https://${data.custom_domain}`
+        : `https://${data.subdomain || 'school'}.krystalschool.com.ng`;
+
     const rows: [string, string][] = [
         ['School Name',    data.school_name],
-        ['Domain URL',     `https://${data.subdomain || 'school'}.krystal.school`],
+        ['Domain URL',     domainUrl],
         ['School Type',    schoolType?.label ?? data.school_type],
         ['Selected Plan',  plan?.name ?? data.plan],
         ['Billing Cycle',  billing?.label ?? data.billing_cycle],
@@ -756,17 +847,21 @@ function StepReview({ data }: { data: FormData }) {
 function StepConfirmation({
     name,
     subdomain,
+    customDomain,
     paymentMethod,
     planName,
     schoolName,
 }: {
     name: string;
     subdomain: string;
+    customDomain?: string;
     paymentMethod: string;
     planName: string;
     schoolName: string;
 }) {
-    const portalUrl = `https://${subdomain || 'school'}.krystal.school`;
+    const portalUrl = customDomain
+        ? `https://${customDomain}`
+        : `https://${subdomain || 'school'}.krystalschool.com.ng`;
     const selectedMethod = PAYMENT_METHODS.find(m => m.id === paymentMethod)?.title || 'Direct Bank Transfer';
 
     return (
@@ -842,7 +937,9 @@ export default function CreateOrganisation({ initialPlan, gateways, bankTransfer
 
     const { data, setData, post, processing, errors } = useForm<FormData>({
         school_name:        '',
+        domain_type:        'subdomain',
         subdomain:          '',
+        custom_domain:      '',
         school_type:        '',
         plan:               initialPlan || 'standard',
         billing_cycle:      'termly',
@@ -887,7 +984,12 @@ export default function CreateOrganisation({ initialPlan, gateways, bankTransfer
 
     const canNext = (): boolean => {
         if (step === 1) return !!data.school_name && !!data.school_type;
-        if (step === 2) return !!data.subdomain;
+        if (step === 2) {
+            if (data.domain_type === 'custom') {
+                return /^(?:[a-z0-9-]+\.)+[a-z]{2,}$/i.test(data.custom_domain.trim());
+            }
+            return !!data.subdomain;
+        }
         if (step === 3) return !!data.plan && !!data.billing_cycle;
         if (step === 4) return !!data.payment_method;
         return true;
@@ -963,6 +1065,7 @@ export default function CreateOrganisation({ initialPlan, gateways, bankTransfer
                             <StepConfirmation
                                 name={auth.user.name}
                                 subdomain={data.subdomain}
+                                customDomain={data.domain_type === 'custom' ? data.custom_domain : undefined}
                                 paymentMethod={data.payment_method}
                                 planName={pricingPlans.find(p => p.id === data.plan)?.name || data.plan}
                                 schoolName={data.school_name}
