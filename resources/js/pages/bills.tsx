@@ -185,6 +185,13 @@ export default function BillsPage({
 
     const orgStatusLabel = organisation?.status?.replace(/_/g, ' ') || 'Active';
     const nextPayableInvoice = payments.find(p => p.is_payable_online);
+    const showPaystack = Boolean(gateways.paystack);
+    const showFlutterwave = Boolean(gateways.flutterwave) || !gateways.paystack;
+    const onlineLabel = showPaystack && showFlutterwave
+        ? 'Paystack / Flutterwave'
+        : showPaystack
+            ? 'Paystack'
+            : 'Flutterwave';
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -198,7 +205,7 @@ export default function BillsPage({
                             Billing &amp; Live Payments
                         </h1>
                         <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                            Pay your school subscription online via Paystack or Flutterwave, submit bank transfers, and view receipts.
+                            Pay your school subscription online via {onlineLabel}, submit bank transfers, and view receipts.
                         </p>
                     </div>
                 </div>
@@ -290,7 +297,7 @@ export default function BillsPage({
                                     {nextPayableInvoice ? 'Settle Outstanding Invoice' : 'Make a Subscription Payment'}
                                 </h2>
                                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                                    Choose live instant checkout (Paystack / Flutterwave) or submit a direct bank transfer reference.
+                                    Choose live instant checkout ({onlineLabel}) or submit a direct bank transfer reference.
                                 </p>
                             </div>
 
@@ -298,22 +305,20 @@ export default function BillsPage({
                                 <button
                                     type="button"
                                     onClick={() => setActiveTab('online')}
-                                    className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
-                                        activeTab === 'online'
-                                            ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-xs'
-                                            : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'
-                                    }`}
+                                    className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${activeTab === 'online'
+                                        ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-xs'
+                                        : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'
+                                        }`}
                                 >
-                                    Paystack / Flutterwave
+                                    {onlineLabel}
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => setActiveTab('transfer')}
-                                    className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
-                                        activeTab === 'transfer'
-                                            ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-xs'
-                                            : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'
-                                    }`}
+                                    className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${activeTab === 'transfer'
+                                        ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-xs'
+                                        : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'
+                                        }`}
                                 >
                                     Direct Bank Transfer
                                 </button>
@@ -344,48 +349,56 @@ export default function BillsPage({
                                     </div>
 
                                     <div className="flex flex-wrap items-center gap-3">
-                                        <button
-                                            type="button"
-                                            disabled={loadingKey !== null || (!nextPayableInvoice && !!planCalculation?.is_custom_quote)}
-                                            onClick={() => startGatewayCheckout('paystack', nextPayableInvoice?.id)}
-                                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-[#00C3F7] hover:bg-[#00aedc] text-[#0B1A30] shadow-xs transition-all disabled:opacity-50 cursor-pointer"
-                                        >
-                                            {loadingKey === `paystack-${nextPayableInvoice?.id ?? 'new'}` ? (
-                                                <Loader2 className="w-4 h-4 animate-spin" />
-                                            ) : (
-                                                <CreditCard className="w-4 h-4" />
-                                            )}
-                                            Pay with Paystack
-                                            <ExternalLink className="w-3.5 h-3.5" />
-                                        </button>
+                                        {showPaystack && (
+                                            <button
+                                                type="button"
+                                                disabled={loadingKey !== null || (!nextPayableInvoice && !!planCalculation?.is_custom_quote)}
+                                                onClick={() => startGatewayCheckout('paystack', nextPayableInvoice?.id)}
+                                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-[#00C3F7] hover:bg-[#00aedc] text-[#0B1A30] shadow-xs transition-all disabled:opacity-50 cursor-pointer"
+                                            >
+                                                {loadingKey === `paystack-${nextPayableInvoice?.id ?? 'new'}` ? (
+                                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                                ) : (
+                                                    <CreditCard className="w-4 h-4" />
+                                                )}
+                                                Pay with Paystack
+                                                <ExternalLink className="w-3.5 h-3.5" />
+                                            </button>
+                                        )}
 
-                                        <button
-                                            type="button"
-                                            disabled={loadingKey !== null || (!nextPayableInvoice && !!planCalculation?.is_custom_quote)}
-                                            onClick={() => startGatewayCheckout('flutterwave', nextPayableInvoice?.id)}
-                                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-[#0B1A30] hover:bg-[#142B54] shadow-xs transition-all disabled:opacity-50 cursor-pointer"
-                                        >
-                                            {loadingKey === `flutterwave-${nextPayableInvoice?.id ?? 'new'}` ? (
-                                                <Loader2 className="w-4 h-4 animate-spin" />
-                                            ) : (
-                                                <CreditCard className="w-4 h-4 text-amber-400" />
-                                            )}
-                                            Pay with Flutterwave
-                                            <ExternalLink className="w-3.5 h-3.5" />
-                                        </button>
+                                        {showFlutterwave && (
+                                            <button
+                                                type="button"
+                                                disabled={loadingKey !== null || (!nextPayableInvoice && !!planCalculation?.is_custom_quote)}
+                                                onClick={() => startGatewayCheckout('flutterwave', nextPayableInvoice?.id)}
+                                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-[#0B1A30] hover:bg-[#142B54] shadow-xs transition-all disabled:opacity-50 cursor-pointer"
+                                            >
+                                                {loadingKey === `flutterwave-${nextPayableInvoice?.id ?? 'new'}` ? (
+                                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                                ) : (
+                                                    <CreditCard className="w-4 h-4 text-amber-400" />
+                                                )}
+                                                Pay with Flutterwave
+                                                <ExternalLink className="w-3.5 h-3.5" />
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
 
                                 {/* Gateway Status Pills */}
                                 <div className="flex flex-wrap items-center gap-4 text-xs text-gray-500 dark:text-gray-400">
-                                    <span className="inline-flex items-center gap-1.5">
-                                        <span className={`w-2 h-2 rounded-full ${gateways.paystack ? 'bg-emerald-500' : 'bg-amber-400'}`} />
-                                        Paystack: {gateways.paystack ? 'Live Ready' : 'Set PAYSTACK_SECRET_KEY in .env'}
-                                    </span>
-                                    <span className="inline-flex items-center gap-1.5">
-                                        <span className={`w-2 h-2 rounded-full ${gateways.flutterwave ? 'bg-emerald-500' : 'bg-amber-400'}`} />
-                                        Flutterwave: {gateways.flutterwave ? 'Live Ready' : 'Set FLW_SECRET_KEY in .env'}
-                                    </span>
+                                    {showPaystack && (
+                                        <span className="inline-flex items-center gap-1.5">
+                                            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                                            Paystack: Live Ready
+                                        </span>
+                                    )}
+                                    {showFlutterwave && (
+                                        <span className="inline-flex items-center gap-1.5">
+                                            <span className={`w-2 h-2 rounded-full ${gateways.flutterwave ? 'bg-emerald-500' : 'bg-amber-400'}`} />
+                                            Flutterwave: {gateways.flutterwave ? 'Live Ready' : 'Set FLW_SECRET_KEY in .env'}
+                                        </span>
+                                    )}
                                 </div>
                             </div>
                         ) : (
@@ -462,11 +475,10 @@ export default function BillsPage({
                         <h2 className="text-sm font-bold text-gray-900 dark:text-white">
                             Payment Invoices &amp; Receipts
                         </h2>
-                        <span className={`text-xs px-2.5 py-1 rounded-full font-semibold ${
-                            outstandingBalance > 0
-                                ? 'text-amber-700 bg-amber-50 dark:bg-amber-950/60 dark:text-amber-300'
-                                : 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300'
-                        }`}>
+                        <span className={`text-xs px-2.5 py-1 rounded-full font-semibold ${outstandingBalance > 0
+                            ? 'text-amber-700 bg-amber-50 dark:bg-amber-950/60 dark:text-amber-300'
+                            : 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300'
+                            }`}>
                             {outstandingBalance > 0 ? `₦${outstandingBalance.toLocaleString()} Due` : 'Account Up to Date'}
                         </span>
                     </div>
@@ -543,22 +555,26 @@ export default function BillsPage({
                                                     <div className="inline-flex items-center gap-2">
                                                         {organisation && payment.is_payable_online && (
                                                             <>
-                                                                <button
-                                                                    type="button"
-                                                                    disabled={loadingKey !== null}
-                                                                    onClick={() => startGatewayCheckout('paystack', payment.id)}
-                                                                    className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#00C3F7]/15 text-[#0B1A30] dark:text-cyan-300 hover:bg-[#00C3F7]/25 transition-colors cursor-pointer disabled:opacity-50"
-                                                                >
-                                                                    Paystack
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    disabled={loadingKey !== null}
-                                                                    onClick={() => startGatewayCheckout('flutterwave', payment.id)}
-                                                                    className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#0B1A30] text-white hover:bg-[#142B54] transition-colors cursor-pointer disabled:opacity-50"
-                                                                >
-                                                                    Flutterwave
-                                                                </button>
+                                                                {showPaystack && (
+                                                                    <button
+                                                                        type="button"
+                                                                        disabled={loadingKey !== null}
+                                                                        onClick={() => startGatewayCheckout('paystack', payment.id)}
+                                                                        className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#00C3F7]/15 text-[#0B1A30] dark:text-cyan-300 hover:bg-[#00C3F7]/25 transition-colors cursor-pointer disabled:opacity-50"
+                                                                    >
+                                                                        Paystack
+                                                                    </button>
+                                                                )}
+                                                                {showFlutterwave && (
+                                                                    <button
+                                                                        type="button"
+                                                                        disabled={loadingKey !== null}
+                                                                        onClick={() => startGatewayCheckout('flutterwave', payment.id)}
+                                                                        className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#0B1A30] text-white hover:bg-[#142B54] transition-colors cursor-pointer disabled:opacity-50"
+                                                                    >
+                                                                        Pay with Flutterwave
+                                                                    </button>
+                                                                )}
                                                             </>
                                                         )}
                                                         {auth.user?.is_admin && payment.status !== 'paid' && (

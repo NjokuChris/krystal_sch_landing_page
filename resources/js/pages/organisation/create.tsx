@@ -125,7 +125,7 @@ const PAYMENT_METHODS = [
         title: 'Pay Later / Term Invoice',
         badge: '14-Day Term Grace',
         badgeColor: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
-        desc: 'Set up your school portal now and settle the invoice online via Paystack or Flutterwave within 14 days.',
+        desc: 'Set up your school portal now and settle the invoice online within 14 days of term commencement.',
         icon: Clock,
     },
 ];
@@ -537,6 +537,12 @@ function StepPaymentMethod({
     const accountName = bankTransfer?.account_name || 'Krystal Education Technologies Ltd';
     const accountNumber = bankTransfer?.account_number || '1012345678';
 
+    const visibleMethods = PAYMENT_METHODS.filter(method => {
+        if (method.id === 'paystack') return Boolean(gateways?.paystack);
+        if (method.id === 'flutterwave') return Boolean(gateways?.flutterwave) || !gateways?.paystack;
+        return true;
+    });
+
     return (
         <div className="space-y-6">
             <div>
@@ -546,7 +552,7 @@ function StepPaymentMethod({
 
             {/* Payment Method Options */}
             <div className="space-y-3.5">
-                {PAYMENT_METHODS.map(method => {
+                {visibleMethods.map(method => {
                     const isSelected = data.payment_method === method.id;
                     const Icon = method.icon;
                     const isGateway = method.id === 'paystack' || method.id === 'flutterwave';
@@ -826,13 +832,19 @@ export default function CreateOrganisation({ initialPlan, gateways, bankTransfer
     const [step, setStep] = useState(1);
     const [subdomainManuallyEdited, setSubdomainManuallyEdited] = useState(false);
 
+    const defaultPaymentMethod = gateways?.flutterwave
+        ? 'flutterwave'
+        : gateways?.paystack
+            ? 'paystack'
+            : 'flutterwave';
+
     const { data, setData, post, processing, errors } = useForm<FormData>({
         school_name:        '',
         subdomain:          '',
         school_type:        '',
         plan:               initialPlan || 'standard',
         billing_cycle:      'termly',
-        payment_method:     'paystack',
+        payment_method:     defaultPaymentMethod,
         transfer_reference: '',
         address:            '',
         city:               '',
