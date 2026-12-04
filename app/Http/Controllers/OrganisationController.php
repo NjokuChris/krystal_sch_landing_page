@@ -61,7 +61,7 @@ class OrganisationController extends Controller
         $validated = $request->validate([
             'school_name'        => ['required', 'string', 'max:255'],
             'subdomain'          => ['nullable', 'string', 'max:100', 'regex:/^[a-zA-Z0-9-]+$/'],
-            'school_type'        => ['required', 'string', 'in:nursery,primary,secondary,nursery_primary,university,other'],
+            'school_type'        => ['required', 'string', 'in:nursery,primary,secondary,nursery_primary,primary_secondary,nursery_primary_secondary,university,other'],
             'plan'               => ['required', 'string', 'in:standard,premium,enterprise'],
             'billing_cycle'      => ['required', 'string', 'in:termly,yearly'],
             'payment_method'     => ['nullable', 'string', 'in:card,paystack,flutterwave,bank_transfer,pay_later'],

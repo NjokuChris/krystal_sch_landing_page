@@ -282,7 +282,7 @@ export default function BillsPage({
                         </div>
                         <p className="text-xs text-gray-500 dark:text-gray-400 mt-2 capitalize">
                             {organisation
-                                ? `${organisation.school_type.replace('_', ' ')} • ${organisation.student_count || 100} students`
+                                ? `${organisation.school_type.replace(/_/g, ' & ')} • ${organisation.student_count || 100} students`
                                 : 'Viewing recent organisation payments'}
                         </p>
                     </div>

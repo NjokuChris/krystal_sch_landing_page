@@ -82,12 +82,14 @@ const STEPS = [
 ];
 
 const SCHOOL_TYPES = [
-    { value: 'nursery',         label: 'Nursery School' },
-    { value: 'primary',         label: 'Primary School' },
-    { value: 'secondary',       label: 'Secondary School' },
-    { value: 'nursery_primary', label: 'Nursery & Primary School' },
-    { value: 'university',      label: 'University / Polytechnic' },
-    { value: 'other',           label: 'Other' },
+    { value: 'nursery',                   label: 'Nursery School' },
+    { value: 'primary',                   label: 'Primary School' },
+    { value: 'secondary',                 label: 'Secondary School' },
+    { value: 'nursery_primary',           label: 'Nursery & Primary School' },
+    { value: 'primary_secondary',         label: 'Primary & Secondary School' },
+    { value: 'nursery_primary_secondary', label: 'Nursery, Primary & Secondary School' },
+    { value: 'university',                label: 'University / Polytechnic' },
+    { value: 'other',                     label: 'Other' },
 ];
 
 const BILLING_CYCLES = [
