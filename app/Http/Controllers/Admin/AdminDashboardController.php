@@ -24,12 +24,14 @@ class AdminDashboardController extends Controller
         $recentActivity = $this->recentActivity(30);
         $demoRequestsBreakdown = $this->demoRequestsBreakdown();
         $registrationTrend = $this->registrationTrend();
+        $latestSchools = $this->latestSchools(6);
 
         return Inertia::render('admin/dashboard', compact(
             'stats',
             'recentActivity',
             'demoRequestsBreakdown',
             'registrationTrend',
+            'latestSchools',
         ));
     }
 
@@ -332,20 +334,65 @@ class AdminDashboardController extends Controller
     private function buildStats(): array
     {
         $now   = now();
-        $today = $now->startOfDay();
+        $today = $now->copy()->startOfDay();
 
         return [
-            'total_users'           => User::count(),
-            'users_today'           => User::whereDate('created_at', $today)->count(),
-            'users_this_week'       => User::where('created_at', '>=', $now->copy()->subDays(7))->count(),
-            'admin_users'           => User::where('is_admin', true)->count(),
-            'total_demo_requests'   => DemoRequest::count(),
-            'new_demo_requests'     => DemoRequest::where('status', 'new')->count(),
+            'total_users'             => User::count(),
+            'users_today'             => User::whereDate('created_at', $today)->count(),
+            'users_this_week'         => User::where('created_at', '>=', $now->copy()->subDays(7))->count(),
+            'admin_users'             => User::where('is_admin', true)->count(),
+            'total_schools'           => Organisation::count(),
+            'active_schools'          => Organisation::where('status', 'active')->count(),
+            'pending_schools'         => Organisation::whereIn('status', ['pending_payment', 'pending_verification'])->count(),
+            'schools_today'           => Organisation::whereDate('created_at', $today)->count(),
+            'total_revenue'           => (float) Payment::where('status', Payment::STATUS_PAID)->sum('amount'),
+            'pending_revenue'         => (float) Payment::whereIn('status', [
+                Payment::STATUS_PENDING,
+                Payment::STATUS_PENDING_VERIFICATION,
+                Payment::STATUS_UNPAID,
+            ])->sum('amount'),
+            'total_demo_requests'     => DemoRequest::count(),
+            'new_demo_requests'       => DemoRequest::where('status', 'new')->count(),
             'converted_demo_requests' => DemoRequest::where('status', 'converted')->count(),
-            'total_activity_logs'   => ActivityLog::count(),
-            'activity_today'        => ActivityLog::whereDate('created_at', $today)->count(),
-            'logins_today'          => ActivityLog::where('event', 'login')->whereDate('created_at', $today)->count(),
+            'total_activity_logs'     => ActivityLog::count(),
+            'activity_today'          => ActivityLog::whereDate('created_at', $today)->count(),
+            'logins_today'            => ActivityLog::where('event', 'login')->whereDate('created_at', $today)->count(),
         ];
+    }
+
+    private function latestSchools(int $limit = 6): array
+    {
+        return Organisation::with([
+            'user:id,name,email',
+            'payments',
+        ])
+            ->latest()
+            ->limit($limit)
+            ->get()
+            ->map(function (Organisation $org) {
+                $totalPaid = (float) $org->payments->where('status', Payment::STATUS_PAID)->sum('amount');
+                $outstanding = (float) $org->payments->whereIn('status', [
+                    Payment::STATUS_PENDING,
+                    Payment::STATUS_PENDING_VERIFICATION,
+                    Payment::STATUS_UNPAID,
+                ])->sum('amount');
+
+                return [
+                    'id'                  => $org->id,
+                    'school_name'         => $org->school_name,
+                    'portal_url'          => 'https://'.($org->custom_domain ?: ($org->subdomain ?: 'school').'.krystalschool.com.ng'),
+                    'plan'                => $org->plan,
+                    'billing_cycle'       => $org->billing_cycle,
+                    'status'              => $org->status,
+                    'student_count'       => $org->student_count ?? 100,
+                    'total_paid'          => $totalPaid,
+                    'outstanding_balance' => $outstanding,
+                    'owner_name'          => $org->user?->name ?? '—',
+                    'owner_email'         => $org->user?->email ?? '—',
+                    'created_at'          => $org->created_at->toISOString(),
+                ];
+            })
+            ->toArray();
     }
 
     private function recentActivity(int $limit = 30): array

@@ -3,6 +3,9 @@ import { Head, Link } from '@inertiajs/react';
 import {
     Activity,
     ArrowRight,
+    Building2,
+    CreditCard,
+    ExternalLink,
     FileText,
     Key,
     LogIn,
@@ -10,10 +13,10 @@ import {
     Presentation,
     TrendingUp,
     Trash2,
-    UserCheck,
     UserPen,
     UserPlus,
     Users,
+    Wallet,
 } from 'lucide-react';
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -23,12 +26,33 @@ interface Stats {
     users_today: number;
     users_this_week: number;
     admin_users: number;
+    total_schools: number;
+    active_schools: number;
+    pending_schools: number;
+    schools_today: number;
+    total_revenue: number;
+    pending_revenue: number;
     total_demo_requests: number;
     new_demo_requests: number;
     converted_demo_requests: number;
     total_activity_logs: number;
     activity_today: number;
     logins_today: number;
+}
+
+interface LatestSchool {
+    id: number;
+    school_name: string;
+    portal_url: string;
+    plan: string;
+    billing_cycle: string;
+    status: string;
+    student_count: number;
+    total_paid: number;
+    outstanding_balance: number;
+    owner_name: string;
+    owner_email: string;
+    created_at: string;
 }
 
 interface ActivityItem {
@@ -59,6 +83,7 @@ interface Props {
     recentActivity: ActivityItem[];
     demoRequestsBreakdown: DemoBreakdown;
     registrationTrend: RegistrationPoint[];
+    latestSchools: LatestSchool[];
 }
 
 // ── Icon map ─────────────────────────────────────────────────────────────────
@@ -68,10 +93,18 @@ const iconMap: Record<string, React.ElementType> = {
     'log-out':      LogOut,
     'user-plus':    UserPlus,
     'presentation': Presentation,
+    'credit-card':  CreditCard,
     'key':          Key,
     'user-pen':     UserPen,
     'trash-2':      Trash2,
     'activity':     Activity,
+};
+
+const schoolStatusBadge: Record<string, { label: string; cls: string }> = {
+    active:               { label: 'Active',               cls: 'bg-emerald-100 text-emerald-700' },
+    pending_payment:      { label: 'Pending Payment',      cls: 'bg-amber-100 text-amber-700' },
+    pending_verification: { label: 'Pending Verification', cls: 'bg-blue-100 text-blue-700' },
+    suspended:            { label: 'Suspended',            cls: 'bg-rose-100 text-rose-700' },
 };
 
 const colorMap: Record<string, string> = {
@@ -134,7 +167,7 @@ function ActivityRow({ item }: { item: ActivityItem }) {
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
-export default function AdminDashboard({ stats, recentActivity, demoRequestsBreakdown, registrationTrend }: Props) {
+export default function AdminDashboard({ stats, recentActivity, demoRequestsBreakdown, registrationTrend, latestSchools = [] }: Props) {
     const totalDemo = stats.total_demo_requests || 1; // avoid div-by-zero
 
     const demoStatuses = [
@@ -153,25 +186,126 @@ export default function AdminDashboard({ stats, recentActivity, demoRequestsBrea
             <div className="max-w-7xl mx-auto space-y-6">
 
                 {/* Page header */}
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h1 className="text-2xl font-bold text-gray-900">Admin Dashboard</h1>
-                        <p className="text-sm text-gray-500 mt-0.5">System overview and real-time activity</p>
+                        <p className="text-sm text-gray-500 mt-0.5">Enrolled schools, verified revenue, and real-time platform activity</p>
                     </div>
-                    <Link
-                        href="/admin/activity-log"
-                        className="flex items-center gap-1.5 text-sm font-medium text-[#6B1F2B] hover:underline"
-                    >
-                        Full Activity Log <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
+                    <div className="flex items-center gap-4">
+                        <Link
+                            href="/admin/schools"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#6B1F2B] hover:bg-[#541828] text-white text-sm font-semibold transition-colors"
+                        >
+                            <Building2 className="w-4 h-4" />
+                            Manage Enrolled Schools
+                        </Link>
+                        <Link
+                            href="/admin/activity-log"
+                            className="flex items-center gap-1.5 text-sm font-medium text-[#6B1F2B] hover:underline"
+                        >
+                            Full Activity Log <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                    </div>
                 </div>
 
                 {/* Stats grid */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <StatCard label="Total Users"      value={stats.total_users}         icon={Users}     sub={`+${stats.users_today} today`} />
-                    <StatCard label="New Demo Requests" value={stats.new_demo_requests}  icon={FileText}  accent sub={`${stats.total_demo_requests} total`} />
-                    <StatCard label="Logins Today"     value={stats.logins_today}        icon={LogIn}     sub={`${stats.activity_today} events today`} />
-                    <StatCard label="Total Events"     value={stats.total_activity_logs} icon={Activity}  sub={`${stats.users_this_week} new users this week`} />
+                    <Link href="/admin/schools" className="block hover:opacity-95 transition-opacity">
+                        <StatCard
+                            label="Enrolled Schools"
+                            value={stats.total_schools}
+                            icon={Building2}
+                            accent
+                            sub={`${stats.active_schools} active · ${stats.pending_schools} pending`}
+                        />
+                    </Link>
+                    <Link href="/admin/schools" className="block hover:opacity-95 transition-opacity">
+                        <StatCard
+                            label="Verified Revenue"
+                            value={`₦${stats.total_revenue.toLocaleString()}`}
+                            icon={Wallet}
+                            sub={stats.pending_revenue > 0 ? `₦${stats.pending_revenue.toLocaleString()} pending` : 'All invoices settled'}
+                        />
+                    </Link>
+                    <StatCard label="Total Users"       value={stats.total_users}       icon={Users}    sub={`+${stats.users_today} today · ${stats.logins_today} logins`} />
+                    <StatCard label="New Demo Requests" value={stats.new_demo_requests} icon={FileText} sub={`${stats.total_demo_requests} total`} />
+                </div>
+
+                {/* Latest Enrolled Schools */}
+                <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
+                    <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                        <div>
+                            <h2 className="font-semibold text-gray-900">Latest Enrolled Schools</h2>
+                            <p className="text-xs text-gray-500 mt-0.5">Recent self-service school enrollments ready for review</p>
+                        </div>
+                        <Link href="/admin/schools" className="text-xs font-semibold text-[#6B1F2B] hover:underline flex items-center gap-1">
+                            View &amp; Manage All <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                    </div>
+                    {latestSchools.length === 0 ? (
+                        <div className="p-8 text-center text-sm text-gray-400">
+                            No schools have enrolled yet.
+                        </div>
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-sm">
+                                <thead>
+                                    <tr className="bg-gray-50/80 border-b border-gray-100 text-xs text-gray-500">
+                                        <th className="text-left px-5 py-3 font-semibold">School &amp; Contact</th>
+                                        <th className="text-left px-5 py-3 font-semibold">Portal URL</th>
+                                        <th className="text-left px-5 py-3 font-semibold">Plan</th>
+                                        <th className="text-left px-5 py-3 font-semibold">Payments</th>
+                                        <th className="text-left px-5 py-3 font-semibold">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-50">
+                                    {latestSchools.map(school => {
+                                        const badge = schoolStatusBadge[school.status] ?? { label: school.status, cls: 'bg-gray-100 text-gray-600' };
+                                        return (
+                                            <tr key={school.id} className="hover:bg-gray-50/60 transition-colors">
+                                                <td className="px-5 py-3.5">
+                                                    <Link href="/admin/schools" className="font-semibold text-gray-900 hover:text-[#6B1F2B]">
+                                                        {school.school_name}
+                                                    </Link>
+                                                    <p className="text-xs text-gray-500">
+                                                        {school.owner_name} · {school.owner_email}
+                                                    </p>
+                                                </td>
+                                                <td className="px-5 py-3.5">
+                                                    <a
+                                                        href={school.portal_url}
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:underline"
+                                                    >
+                                                        {school.portal_url.replace('https://', '')}
+                                                        <ExternalLink className="w-3 h-3" />
+                                                    </a>
+                                                </td>
+                                                <td className="px-5 py-3.5 whitespace-nowrap text-xs">
+                                                    <span className="font-semibold text-gray-900 capitalize">{school.plan}</span>
+                                                    <span className="text-gray-400"> ({school.billing_cycle}) · {school.student_count} students</span>
+                                                </td>
+                                                <td className="px-5 py-3.5 whitespace-nowrap text-xs">
+                                                    <span className="text-emerald-600 font-semibold">₦{school.total_paid.toLocaleString()}</span>
+                                                    {school.outstanding_balance > 0 && (
+                                                        <span className="text-amber-600 ml-1.5 font-semibold">
+                                                            (Due: ₦{school.outstanding_balance.toLocaleString()})
+                                                        </span>
+                                                    )}
+                                                </td>
+                                                <td className="px-5 py-3.5 whitespace-nowrap">
+                                                    <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${badge.cls}`}>
+                                                        {badge.label}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
                 </div>
 
                 {/* Middle row */}
@@ -246,6 +380,7 @@ export default function AdminDashboard({ stats, recentActivity, demoRequestsBrea
                         <h2 className="font-semibold text-gray-900 mb-4">Quick Actions</h2>
                         <div className="space-y-2">
                             {[
+                                { label: 'Enrolled Schools',     href: '/admin/schools',       icon: Building2 },
                                 { label: 'Manage Users',         href: '/admin/users',         icon: Users },
                                 { label: 'Demo Requests',        href: '/admin/demo-requests', icon: FileText },
                                 { label: 'Full Activity Log',    href: '/admin/activity-log',  icon: Activity },
