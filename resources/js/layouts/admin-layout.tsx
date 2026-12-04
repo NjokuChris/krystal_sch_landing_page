@@ -2,6 +2,7 @@ import { type BreadcrumbItem } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import {
     Activity,
+    Building2,
     ChevronRight,
     FileText,
     GraduationCap,
@@ -12,10 +13,11 @@ import {
 } from 'lucide-react';
 
 const navItems = [
-    { label: 'Overview',      href: '/admin',              icon: LayoutDashboard },
-    { label: 'Users',         href: '/admin/users',        icon: Users },
-    { label: 'Demo Requests', href: '/admin/demo-requests',icon: FileText },
-    { label: 'Activity Log',  href: '/admin/activity-log', icon: Activity },
+    { label: 'Overview',         href: '/admin',               icon: LayoutDashboard },
+    { label: 'Enrolled Schools', href: '/admin/schools',       icon: Building2 },
+    { label: 'Users',            href: '/admin/users',         icon: Users },
+    { label: 'Demo Requests',    href: '/admin/demo-requests', icon: FileText },
+    { label: 'Activity Log',     href: '/admin/activity-log',  icon: Activity },
 ];
 
 interface AdminLayoutProps {

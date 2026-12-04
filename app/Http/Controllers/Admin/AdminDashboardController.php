@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\DemoRequest;
+use App\Models\Organisation;
+use App\Models\Payment;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -28,6 +31,167 @@ class AdminDashboardController extends Controller
             'demoRequestsBreakdown',
             'registrationTrend',
         ));
+    }
+
+    /**
+     * Paginated enrolled schools (organisations) list with search, filters, and payment details.
+     */
+    public function schools(Request $request): Response
+    {
+        $search = trim((string) $request->input('search', ''));
+        $status = (string) $request->input('status', '');
+        $plan   = (string) $request->input('plan', '');
+
+        $schools = Organisation::query()
+            ->with([
+                'user:id,name,email',
+                'payments' => fn ($q) => $q->latest(),
+            ])
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('school_name', 'like', "%{$search}%")
+                        ->orWhere('subdomain', 'like', "%{$search}%")
+                        ->orWhere('custom_domain', 'like', "%{$search}%")
+                        ->orWhere('phone', 'like', "%{$search}%")
+                        ->orWhere('city', 'like', "%{$search}%")
+                        ->orWhere('state', 'like', "%{$search}%")
+                        ->orWhereHas('user', fn ($uq) => $uq
+                            ->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%"));
+                });
+            })
+            ->when($status !== '', fn ($q) => $q->where('status', $status))
+            ->when($plan !== '', fn ($q) => $q->where('plan', $plan))
+            ->latest()
+            ->paginate(15)
+            ->withQueryString()
+            ->through(function (Organisation $org) {
+                $totalPaid = (float) $org->payments
+                    ->where('status', Payment::STATUS_PAID)
+                    ->sum('amount');
+
+                $outstanding = (float) $org->payments
+                    ->whereIn('status', [
+                        Payment::STATUS_PENDING,
+                        Payment::STATUS_PENDING_VERIFICATION,
+                        Payment::STATUS_UNPAID,
+                    ])
+                    ->sum('amount');
+
+                return [
+                    'id'                  => $org->id,
+                    'school_name'         => $org->school_name,
+                    'subdomain'           => $org->subdomain,
+                    'custom_domain'       => $org->custom_domain,
+                    'portal_url'          => 'https://'.($org->custom_domain ?: ($org->subdomain ?: 'school').'.krystalschool.com.ng'),
+                    'school_type'         => $org->school_type,
+                    'plan'                => $org->plan,
+                    'billing_cycle'       => $org->billing_cycle,
+                    'payment_method'      => $org->payment_method,
+                    'address'             => $org->address,
+                    'city'                => $org->city,
+                    'state'               => $org->state,
+                    'phone'               => $org->phone,
+                    'website'             => $org->website,
+                    'student_count'       => $org->student_count,
+                    'status'              => $org->status,
+                    'created_at'          => $org->created_at->toISOString(),
+                    'total_paid'          => $totalPaid,
+                    'outstanding_balance' => $outstanding,
+                    'owner'               => $org->user ? [
+                        'id'    => $org->user->id,
+                        'name'  => $org->user->name,
+                        'email' => $org->user->email,
+                    ] : null,
+                    'payments'            => $org->payments->take(10)->map(fn (Payment $p) => [
+                        'id'                 => $p->id,
+                        'reference'          => $p->reference,
+                        'provider'           => $p->provider,
+                        'provider_reference' => $p->provider_reference,
+                        'amount'             => $p->amount,
+                        'status'             => $p->status,
+                        'channel'            => $p->channel,
+                        'description'        => $p->description,
+                        'due_at'             => $p->due_at?->toISOString(),
+                        'paid_at'            => $p->paid_at?->toISOString(),
+                        'created_at'         => $p->created_at->toISOString(),
+                    ])->values(),
+                ];
+            });
+
+        $summary = [
+            'total_schools'   => Organisation::count(),
+            'active_schools'  => Organisation::where('status', 'active')->count(),
+            'pending_schools' => Organisation::whereIn('status', ['pending_payment', 'pending_verification'])->count(),
+            'total_revenue'   => (float) Payment::where('status', Payment::STATUS_PAID)->sum('amount'),
+        ];
+
+        return Inertia::render('admin/schools', compact('schools', 'summary', 'search', 'status', 'plan'));
+    }
+
+    /**
+     * Quick status update for an enrolled school.
+     */
+    public function updateSchoolStatus(Request $request, Organisation $organisation): RedirectResponse
+    {
+        $validated = $request->validate([
+            'status' => ['required', 'string', 'in:active,pending_payment,pending_verification,suspended'],
+        ]);
+
+        $organisation->update(['status' => $validated['status']]);
+
+        ActivityLog::record(
+            event: 'school_status_update',
+            description: "Admin {$request->user()->name} updated {$organisation->school_name} status to {$validated['status']}.",
+            userId: $request->user()->id,
+            subjectType: Organisation::class,
+            subjectId: $organisation->id,
+        );
+
+        return back()->with('status', "{$organisation->school_name} status updated to ".str_replace('_', ' ', $validated['status']).'.');
+    }
+
+    /**
+     * Update an enrolled school's details (plan, domain, student count, status).
+     */
+    public function updateSchool(Request $request, Organisation $organisation): RedirectResponse
+    {
+        if ($request->filled('custom_domain')) {
+            $cleaned = strtolower(trim((string) $request->input('custom_domain')));
+            $cleaned = preg_replace('#^https?://#i', '', $cleaned);
+            $cleaned = rtrim(explode('/', $cleaned)[0], '/');
+            $request->merge(['custom_domain' => $cleaned]);
+        }
+
+        $validated = $request->validate([
+            'school_name'   => ['required', 'string', 'max:255'],
+            'subdomain'     => ['nullable', 'string', 'max:100', 'regex:/^[a-zA-Z0-9-]+$/'],
+            'custom_domain' => ['nullable', 'string', 'max:255', 'regex:/^(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}$/'],
+            'plan'          => ['required', 'string', 'in:standard,premium,enterprise'],
+            'billing_cycle' => ['required', 'string', 'in:termly,yearly'],
+            'student_count' => ['nullable', 'integer', 'min:1'],
+            'status'        => ['required', 'string', 'in:active,pending_payment,pending_verification,suspended'],
+        ]);
+
+        $organisation->update([
+            'school_name'   => $validated['school_name'],
+            'subdomain'     => ! empty($validated['subdomain']) ? strtolower($validated['subdomain']) : $organisation->subdomain,
+            'custom_domain' => $validated['custom_domain'] ?: null,
+            'plan'          => $validated['plan'],
+            'billing_cycle' => $validated['billing_cycle'],
+            'student_count' => $validated['student_count'] ?? null,
+            'status'        => $validated['status'],
+        ]);
+
+        ActivityLog::record(
+            event: 'school_updated',
+            description: "Admin {$request->user()->name} updated enrollment details for {$organisation->school_name}.",
+            userId: $request->user()->id,
+            subjectType: Organisation::class,
+            subjectId: $organisation->id,
+        );
+
+        return back()->with('status', "Updated enrollment details for {$organisation->school_name}.");
     }
 
     /**

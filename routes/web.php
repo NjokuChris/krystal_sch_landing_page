@@ -37,6 +37,11 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // Overview dashboard
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
 
+    // Enrolled schools / organisations
+    Route::get('/schools', [AdminDashboardController::class, 'schools'])->name('schools');
+    Route::patch('/schools/{organisation}', [AdminDashboardController::class, 'updateSchool'])->name('schools.update');
+    Route::patch('/schools/{organisation}/status', [AdminDashboardController::class, 'updateSchoolStatus'])->name('schools.status');
+
     // Users
     Route::get('/users', [AdminDashboardController::class, 'users'])->name('users');
     Route::post('/users/{user}/toggle-admin', [AdminDashboardController::class, 'toggleAdmin'])->name('users.toggle-admin');
