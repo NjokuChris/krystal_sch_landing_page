@@ -18,10 +18,81 @@ class DashboardController extends Controller
 {
     public function index(Request $request): Response|RedirectResponse
     {
-        if (! $request->user()->organisation && ! $request->user()->is_admin) {
+        $user = $request->user();
+
+        if (! $user->organisation && ! $user->is_admin) {
             return redirect()->route('organisation.create');
         }
 
+        // ── School Client Dashboard (non-admin) ───────────────────────
+        // Strictly scoped to this user's own organisation and activity only.
+        if (! $user->is_admin) {
+            $org = $user->organisation;
+
+            $recentPayments = $org
+                ? Payment::where('organisation_id', $org->id)
+                    ->latest()
+                    ->limit(5)
+                    ->get()
+                    ->map(fn (Payment $p) => [
+                        'id'          => $p->id,
+                        'reference'   => $p->reference,
+                        'provider'    => $p->provider,
+                        'amount'      => $p->amount,
+                        'status'      => $p->status,
+                        'description' => $p->description,
+                        'due_at'      => $p->due_at?->toISOString(),
+                        'paid_at'     => $p->paid_at?->toISOString(),
+                        'created_at'  => $p->created_at->toISOString(),
+                    ])
+                : [];
+
+            $totalPaid = $org
+                ? (float) Payment::where('organisation_id', $org->id)
+                    ->where('status', Payment::STATUS_PAID)
+                    ->sum('amount')
+                : 0.0;
+
+            $schoolSummary = $org ? [
+                'school_name'         => $org->school_name,
+                'portal_url'          => 'https://'.($org->custom_domain ?: ($org->subdomain ?: 'school').'.krystalschool.com.ng'),
+                'school_type'         => $org->school_type,
+                'plan'                => $org->plan,
+                'billing_cycle'       => $org->billing_cycle,
+                'status'              => $org->status,
+                'student_count'       => $org->student_count ?? 0,
+                'outstanding_balance' => $org->outstandingBalance(),
+                'total_paid'          => $totalPaid,
+            ] : null;
+
+            $recentActivity = ActivityLog::where('user_id', $user->id)
+                ->latest()
+                ->limit(15)
+                ->get()
+                ->map(fn (ActivityLog $log) => [
+                    'id'          => $log->id,
+                    'event'       => $log->event,
+                    'description' => $log->description,
+                    'icon'        => ActivityLog::iconFor($log->event),
+                    'color'       => ActivityLog::colorFor($log->event),
+                    'ip_address'  => $log->ip_address,
+                    'created_at'  => $log->created_at->toISOString(),
+                    'user'        => null,
+                ]);
+
+            return Inertia::render('dashboard', [
+                'isAdminView'         => false,
+                'schoolSummary'       => $schoolSummary,
+                'recentPayments'      => $recentPayments,
+                'recentActivity'      => $recentActivity,
+                'stats'               => null,
+                'recentLogins'        => [],
+                'recentRegistrations' => [],
+                'activityTrend'       => [],
+            ]);
+        }
+
+        // ── Platform Admin Dashboard ──────────────────────────────────
         $now   = now();
         $today = $now->copy()->startOfDay();
 
@@ -89,13 +160,16 @@ class DashboardController extends Controller
             ->get()
             ->map(fn ($row) => ['date' => $row->date, 'count' => (int) $row->count]);
 
-        return Inertia::render('dashboard', compact(
-            'stats',
-            'recentActivity',
-            'recentLogins',
-            'recentRegistrations',
-            'activityTrend',
-        ));
+        return Inertia::render('dashboard', [
+            'isAdminView'         => true,
+            'schoolSummary'       => null,
+            'recentPayments'      => [],
+            'stats'               => $stats,
+            'recentActivity'      => $recentActivity,
+            'recentLogins'        => $recentLogins,
+            'recentRegistrations' => $recentRegistrations,
+            'activityTrend'       => $activityTrend,
+        ]);
     }
 
     public function history(Request $request): Response|RedirectResponse
